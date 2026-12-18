@@ -1,0 +1,15 @@
+// ===== 합성 소리 =====
+const snd={on:false,vol:.6,
+  init(){if(this.c){this.c.resume?.();return}try{const c=this.c=new(window.AudioContext||window.webkitAudioContext)(),m=this.m=c.createGain();m.gain.value=this.vol;const cp=c.createDynamicsCompressor();m.connect(cp);cp.connect(c.destination);
+    const b=this.nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){l=l*.96+(Math.random()*2-1)*.04;d[i]=l*6+(Math.random()*2-1)*.35}
+    const n=c.createBufferSource();n.buffer=b;n.loop=true;const f=this.ef=c.createBiquadFilter();f.type='lowpass';f.frequency.value=400;const g=this.eg=c.createGain();g.gain.value=0;n.connect(f);f.connect(g);g.connect(m);n.start();
+    const o=this.eo=c.createOscillator();o.type='sawtooth';o.frequency.value=90;const h=c.createBiquadFilter();h.type='bandpass';h.frequency.value=900;h.Q.value=3;const og=this.og=c.createGain();og.gain.value=0;o.connect(h);h.connect(og);og.connect(m);o.start();
+    const w=this.wo=c.createOscillator();w.type='square';w.frequency.value=1250;const wg=this.wg=c.createGain();wg.gain.value=0;w.connect(wg);wg.connect(m);w.start();this.on=true}catch(e){}},
+  setVol(v){this.vol=v;if(this.m)this.m.gain.value=v},
+  engine(thr,ab,on){if(!this.on)return;const t=this.c.currentTime;this.eg.gain.setTargetAtTime(on?.16+thr*.12+ab*.28:0,t,.12);this.ef.frequency.setTargetAtTime(260+thr*420+ab*900,t,.15);this.og.gain.setTargetAtTime(on?.018+.02*thr:0,t,.15);this.eo.frequency.setTargetAtTime(120+thr*170+ab*90,t,.2)},
+  tone(k){if(!this.on)return;const t=this.c.currentTime;let v=0,f=1250;if(k===3){v=(t*7%1)<.5?.045:0;f=880}else if(k===2){v=.018;f=1500}else if(k===1){v=(t*6%1)<.4?.016:0;f=1150}this.wg.gain.setTargetAtTime(v,t,.004);this.wo.frequency.setTargetAtTime(f,t,.004)},
+  noise(dur,f0,f1,v,type='lowpass',q=.7){if(!this.on||this.c.state!=='running')return;const c=this.c,t=c.currentTime,n=c.createBufferSource();n.buffer=this.nb;n.playbackRate.value=rnd(.85,1.15);const f=c.createBiquadFilter();f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+dur);const g=c.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+dur);n.connect(f);f.connect(g);g.connect(this.m);n.start(t,rnd(1));n.stop(t+dur)},
+  beep(f,d=.1,v=.07,type='sine'){if(!this.on||this.c.state!=='running')return;const c=this.c,t=c.currentTime,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g);g.connect(this.m);o.start(t);o.stop(t+d)},
+  boom(dist,s){if(dist>6000||this.lb>performance.now()-40)return;this.lb=performance.now();const v=.95*Math.min(1.3,s)/(1+dist/350);setTimeout(()=>this.noise(1.6+s*.5,900/(1+dist/900)+120,40,v),Math.min(1500,dist/.9))},
+  gun(){this.noise(.07,2600,500,.22)},missile(){this.noise(1.3,3200,300,.45,'bandpass',.6)},hit(){this.noise(.2,1800,200,.5);this.beep(190,.12,.12,'square')},
+  ui(){this.beep(880,.06,.04)},ok(){this.beep(660,.09,.05);setTimeout(()=>this.beep(990,.14,.05),80)},no(){this.beep(180,.16,.07,'square')}};
