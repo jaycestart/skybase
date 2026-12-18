@@ -1,3 +1,4 @@
+html{color-scheme:dark}.box{scrollbar-width:thin;scrollbar-color:#3d6680 transparent}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:#0b1c2c;color:#e8f1f5;font:500 15px/1.5 "Bahnschrift","Pretendard","Malgun Gothic",sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;word-break:keep-all}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}#hud{pointer-events:none}
@@ -24,3 +25,13 @@ h1{font-size:clamp(46px,9vw,104px);line-height:1;font-weight:700;font-stretch:co
 #load{position:fixed;inset:0;background:#0b1c2c;display:grid;place-content:center;text-align:center;gap:14px;transition:opacity .7s}#load.gone{opacity:0;pointer-events:none}
 @media(max-width:760px){#base header{gap:12px;padding:8px 10px;font-size:13px;flex-wrap:wrap}#base header button{margin:0;padding:6px 9px}#base footer{padding:8px;gap:8px}#b-go{min-width:84px;padding:8px;font-size:16px}#b-info{right:8px;top:104px;width:230px;padding:12px}.bi{min-width:78px;font-size:13px}}
 @media(max-height:480px){.bi i,.bi em{display:none}#b-bar{scrollbar-width:none}h1{font-size:44px}.title p{margin:6px 0 12px}.modal .box{padding:14px}}
+#b-mis{position:absolute;right:18px;top:72px;width:270px;background:rgba(7,22,33,.72);border-radius:6px;padding:12px 16px;pointer-events:none!important}#b-mis div{display:grid;grid-template-columns:1fr auto auto;gap:10px;font-size:14px;padding:2px 0}#b-mis b{font-weight:500;color:#7dffb0}#b-mis em{font-style:normal;color:#ffd866}
+.tabs,.row,.seg{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tabs{margin-bottom:14px}.tabs button.on,.seg button.on{background:#2d6a56;border-color:#7dffb0}.seg{margin-bottom:12px}.seg button:disabled{opacity:.55}.seg button.on:disabled{opacity:1}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:10px 0 4px}.jet{align-content:start}.jet canvas{position:static;width:100%;height:auto;background:linear-gradient(#1b4159,#0f2938);border-radius:4px}.jet button{padding:8px 10px;align-self:end}.jet .row button{flex:1}
+.jet dl u{display:block;width:84px;height:6px;margin-top:8px;background:#0a161f;border-radius:2px;overflow:hidden}.jet dl s{display:block;height:100%;background:#7dffb0}
+input:not([type]),#n-name,#n-code{font:inherit;color:inherit;background:#0a1a26;border:1px solid #3d6680;border-radius:4px;padding:9px 12px;user-select:text;-webkit-user-select:text;min-width:0}#n-code{width:104px;font-size:22px;letter-spacing:4px;text-align:center}.fld{display:flex;gap:14px;align-items:center;margin-bottom:16px}
+.n2{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.n2>div{background:#122c3d;border-radius:6px;padding:14px}.n2 p{font-size:14px;color:#b9cdd7;margin:4px 0 12px}.row .big,.n2 .big{margin:0}.code{color:#ffd866;font-size:34px;letter-spacing:5px;margin-left:10px;vertical-align:-4px;user-select:text;-webkit-user-select:text}
+#net ul,.mis{list-style:none;padding:0;margin:8px 0}#net li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #1d3a4d}#net li span{color:#9db6c3;font-size:13px}#net li.me b{color:#ffd866}#n-msg{margin:14px 0;color:#b9cdd7}#n-msg.bad{color:#ff9c8b}
+.mh{margin-top:16px}.mis li{display:flex;justify-content:space-between;font-size:14px;color:#b9cdd7}.mis li.ok{color:#7dffb0}
+.touch #touchui button{line-height:1.15;word-break:keep-all}#t-s1,#t-s2{font-size:12px!important;border-color:rgba(255,216,102,.7)!important}
+@media(max-width:760px),(max-height:480px){#b-mis{display:none!important}}

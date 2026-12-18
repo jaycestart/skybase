@@ -19,7 +19,10 @@ const BDEF={
   sam:{n:'미사일 포대',ic:'▲',cost:550,up:420,hp:380,h:10,r:14,d:'먼 거리의 적기에게 유도 미사일을 쏩니다.',max:6},
   radar:{n:'레이더',ic:'◎',cost:350,up:300,hp:300,h:24,r:14,d:'내 락온 거리와 미사일 포대의 사거리를 늘립니다.',max:2},
   depot:{n:'탄약고',ic:'■',cost:400,up:320,hp:420,h:10,r:22,d:'전투기에 싣는 미사일과 폭탄이 늘어납니다.',max:4},
-  repair:{n:'정비창',ic:'✚',cost:450,up:350,hp:420,h:14,r:20,d:'부서진 건물을 자동으로 고칩니다.',max:2}};
+  repair:{n:'정비창',ic:'✚',cost:450,up:350,hp:420,h:14,r:20,d:'부서진 건물을 자동으로 고칩니다.',max:2},
+  shield:{n:'방어막 발생기',ic:'◠',cost:700,up:500,hp:360,h:20,r:15,d:'근처 건물이 받는 피해를 35~50% 줄입니다.',max:3},
+  laser:{n:'레이저 방공탑',ic:'✦',cost:800,up:550,hp:400,h:24,r:13,d:'날아오는 미사일을 요격하고 가까운 적기를 태웁니다.',max:3},
+  lab:{n:'연구소',ic:'⚛',cost:600,up:450,hp:420,h:18,r:20,d:'스킬을 다시 쓰는 시간이 레벨마다 10%씩 줄어듭니다.',max:1}};
 const BGEO={};
 const halfTube=(r,l,open,a=1)=>{const G=new THREE.CylinderGeometry(r,r,l,28,1,open,0,Math.PI);G.rotateZ(Math.PI/2);G.rotateY(Math.PI/2);G.computeBoundingBox();if(G.boundingBox.max.y<r*.5)G.rotateZ(Math.PI);G.computeBoundingBox();G.scale(1,a,1);return G};
 function archShell(r,l,a){const g=new Geo;g.grid(30,1,(u,v)=>{const t=u*Math.PI;return[Math.cos(t)*r,Math.sin(t)*r*a,(v-.5)*l]});return g.build()}
@@ -41,6 +44,11 @@ function bGeo(t){if(BGEO[t])return BGEO[t];const k=new Kit,h=new Kit;let head=nu
     h.cyl(0,0,0,1,2,DKS,.8,12);const G=new Geo;G.grid(16,6,(a,b)=>{const u=(a*2-1)*8,v=(b*2-1)*2.8;return[u,v,-2.6*(u*u/64)-.5*(v*v/7.8)]});h.add(G.build(),0,4.2,1.5,WHT);for(let i=-3;i<4;i++)h.box(i*2.2,1.6,1.8-2.6*(i*i*4.84/64),.14,5.2,.14,STEEL);h.pipe(0,3.2,-2,6,.12,STEEL,'z').box(0,2.8,-5,1,1,1,DKS);hy=17;head=h;
   }else if(t==='depot'){for(const x of[-12,0,12])k.add(archShell(6.6,30,.95),x,0,2,0x55603d).box(x,0,-13,8.4,6.4,1.4,CONC).box(x,0,-13.8,4.6,4.6,.4,0x39424a).box(x,4.8,-13.9,4.8,.4,.5,0xb9a13a).box(x,0,17,8,5.6,1,CONC);
     for(const[x,z]of[[-18,-17],[-14,-18],[6,-19],[18,-17]])k.box(x,0,z,3.2,1.1,1.6,OLV).pipe(x,1.6,z,2.9,.34,0xb7bbb6,'x').pipe(x,1.6,z+.7,2.9,.34,0xb7bbb6,'x');for(let i=-5;i<6;i++)k.box(i*4.4,0,22,4,1.9,.8,CONC2);
+  }else if(t==='shield'){k.cyl(0,0,0,13,1.4,CONC,12.4,8).cyl(0,1.4,0,7,2.4,DKS,6,16).cyl(0,3.8,0,3,8,STEEL,2.2,16);for(let i=0;i<4;i++){const a=i/4*TAU+.4,x=Math.cos(a)*9.5,z=Math.sin(a)*9.5;k.box(x,1.4,z,2.6,5,2.6,0x5c676e,-a).cyl(x,6.4,z,.5,4,0x3fa7d6,.2,10)}for(const y of[6,8.5])k.cyl(0,y,0,4,.5,0x3fa7d6,4,20);k.box(11,0,10,5,3,4,OLV);
+    h.cyl(0,0,0,1.6,1.2,DKS,1.6,14).dome(0,1.2,0,4.2,0x8fd3f0,1);for(const r of[0,1]){const T=new THREE.TorusGeometry(5.4,.28,8,36);T.rotateX(r?Math.PI/2:.5);h.add(T,0,5,0,STEEL)}hy=11.6;head=h;
+  }else if(t==='laser'){k.cyl(0,0,0,12,1.4,CONC,11.4,8).cyl(0,1.4,0,5,13,0x8c979d,3.4,14).cyl(0,14.4,0,4.6,.8,DKS,4.6,14).rail(0,15.2,0,8,8).box(-9,0,8,5,3,4,OLV).box(8,0,8,4,4,5,STEEL);for(let i=0;i<3;i++)k.cyl(0,4+i*3.4,0,4.9-i*.4,.4,0xb9a13a,4.9-i*.4,14);
+    h.cyl(0,0,0,2.6,1,DKS,2.6,14).box(-2.3,1,0,.8,4,2.4,STEEL).box(2.3,1,0,.8,4,2.4,STEEL).pipe(0,3.8,-.6,6,1.35,0x39454d,'z').pipe(0,3.8,-3.8,.6,1.6,WHT,'z').pipe(0,3.8,-4.12,.1,1.15,0x59c8ff,'z').box(0,5,1,1,1,2.4,DKS);hy=15.2;head=h;
+  }else if(t==='lab'){k.box(0,0,0,30,7,20,WHT).box(0,7,0,31,.8,21,CONC2).win(0,2,-10.1,27,3,9).win(0,2,10.1,27,3,9).win(15.1,2,0,17,3,6,0x1a3240,'z').win(-15.1,2,0,17,3,6,0x1a3240,'z').box(7,7.8,0,13,6,14,CONC).box(7,13.8,0,14,.6,15,CONC2).win(7,9.6,-7.1,11,2.4,5).win(13.6,9.6,0,12,2.4,4,0x1a3240,'z').dome(-7,7.8,0,6.6,0xb9d7e2,.5).cyl(-7,7.4,0,6.9,.8,STEEL,6.9,28).ac(4,14.4,3).ac(10,14.4,3).cyl(12,14.4,-5,.15,9,STEEL,.06,6).box(0,0,-12,7,4,4,0x3c617c).box(18,0,5,3,2.6,6,OLV);
   }else{k.box(0,0,0,34,11,24,0x93a0a6).box(0,11,0,35,.8,25,CONC2);for(let i=-2;i<3;i++)k.add(archShell(3.3,24,.55),i*6.8,11.6,0,STEEL);k.box(-8,0,-12.1,11,8.4,.5,0x2b3338).box(8,0,-12.1,11,8.4,.5,0x2b3338).box(-8,8.4,-12.2,11.6,.6,.6,0xb9a13a).box(8,8.4,-12.2,11.6,.6,.6,0xb9a13a).win(0,7,12.1,30,2,9).win(17.1,6,0,20,2,6,0x1a3240,'z').box(22,0,4,6,5,10,CONC).ac(22,5,4).box(-8,0,-17,4,2.6,7,OLV).box(8,0,-18,6,1.2,3,0xb9a13a).cyl(-14,11.8,8,.8,6,STEEL,.8,10).cyl(-11,11.8,8,.8,5,STEEL,.8,10)}
   return BGEO[t]={g:k.mesh(),h:head&&head.mesh(),hy}}
 let matB;

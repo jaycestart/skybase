@@ -4,6 +4,12 @@
 
 **플레이:** https://jaycestart.github.io/skybase/
 
+## 내용
+
+- **혼자 하기:** 기지를 키우며 작전을 하나씩 깹니다. 다섯 작전마다 공중 요새가 나옵니다.
+- **친구와 하기:** 방 번호나 초대 링크로 최대 4명. 같이 AI 기지를 치는 협동, 서로의 기지를 치는 대전이 있습니다.
+- 전투기 9종, 특수무장 4종, 스킬 6종, 임무, 보급품, 건물 11종
+
 ## 조작
 
 | 입력 | 동작 |
@@ -12,6 +18,8 @@
 | 왼쪽 클릭 | 기관포 |
 | 오른쪽 클릭, Space | 미사일 |
 | E | 폭탄 |
+| Q | 특수무장 |
+| 1, 2 | 스킬 |
 | Shift, W, S | 부스터, 추력 |
 | A, D | 좌우 비틀기 |
 | F, Tab, V | 플레어, 표적, 시점 |
@@ -21,5 +29,6 @@
 
 ## 개발
 
-`src/` 를 고치고 `node build.mjs` 를 실행하면 `index.html` 한 파일로 합쳐집니다. `tools/shot.mjs` 는 크롬으로 게임을 띄워 장면 사진을 남깁니다.
-모델, 지형, 텍스처, 소리는 모두 코드로 만듭니다. 렌더링은 [three.js](https://threejs.org) (MIT, `vendor/three.LICENSE`)를 씁니다.
+`src/` 를 고치고 `node build.mjs` 를 실행하면 `index.html` 한 파일로 합쳐집니다. `tools/shot.mjs` 는 크롬으로 게임을 띄워 장면 사진을 남기고, `tools/net.mjs` 는 창 여러 개로 온라인을 시험합니다.
+온라인은 브라우저끼리 직접 잇고(WebRTC) 방장 브라우저가 판정합니다. 방 번호로 서로를 찾을 때만 공용 안내소(PeerJS, ntfy.sh)를 씁니다.
+모델, 지형, 텍스처, 소리는 모두 코드로 만듭니다. 렌더링은 [three.js](https://threejs.org) (MIT, `vendor/three.LICENSE`), 연결은 [PeerJS](https://peerjs.com) (MIT, `vendor/peerjs-LICENSE.txt`)를 씁니다.

@@ -48,13 +48,46 @@ const B2={len:21,uw:44,ul:22,mid:3,pw:2.6,rows:[[0,.3,.04,-.04,0,0],[1,2,.5,-.3,
   hump:(x,s)=>.75*sstep(4,6,s)*(1-sstep(8,13.5,s))*Math.exp(-(((Math.abs(x)-3)/1.0)**2)),
   wing:[[2,.05,1.4,16.5,1.4],[5.2,.1,3.7,15.2,1.5],[10.5,.1,7.4,11.6,.75],[18.2,.1,12.8,16.2,.45],[20.6,.1,14.5,15.2,.12]],canopy:[3.0,1.5,.95,.5],noz:'none',nozS:14,nozX:3};
 
+const KF21={len:16.9,uw:12.4,ul:17,mid:6.5,pw:3,inlet:[5.4,6.2],
+  rows:[[0,.02,.02,-.02,0,0],[.5,.2,.16,-.13,0,0],[1.5,.42,.36,-.3,0,0],[3,.66,.56,-.5,0,0],[4.4,.82,.68,-.62,.02,-.02],[5.3,.92,.78,-.72,.04,-.04],[5.4,1.0,.78,-.74,.14,-.7,1],[6.2,1.6,.8,-.82,.18,-.78,1],[8.2,1.72,.82,-.86,.18,-.7],[11,1.7,.74,-.78,.14,-.55],[13.5,1.55,.58,-.6,.1,-.36],[14.8,1.35,.46,-.46,.08,-.26]],
+  hump:(x,s)=>.42*sstep(4.8,5.8,s)*(1-sstep(6,11,s))*Math.exp(-((x/.48)**2)*1.4)+.14*sstep(8,12,s)*Math.exp(-(((Math.abs(x)-.75)/.42)**2)),
+  wing:[[1.3,.08,6.7,13.0,.36],[1.75,.08,7.3,12.9,.32],[5.0,-.02,10.3,12.0,.11],[5.6,-.03,11.0,11.6,.05]],
+  stab:[[1.3,0,13.3,15.3,.14],[1.5,0,13.5,15.4,.13],[3.2,-.03,15.1,16.5,.07],[3.7,-.04,15.7,16.1,.03]],stabPivot:14.8,
+  fin:{base:[1.4,.3],cant:.42,h:2.5,root:[11.0,14.4],tip:[12.6,13.8],cut:.2},canopy:[4.1,1.7,.48,.56],noz:'round',nozS:16.3,nozX:.7};
+const F15={len:19.4,uw:14,ul:19.6,mid:7,pw:4.5,inlet:[5.6,6.1],
+  rows:[[0,.02,.02,-.02,0,0],[.6,.22,.2,-.18,0,0],[2,.5,.46,-.42,0,0],[4,.72,.68,-.62,0,0],[5.4,.8,.8,-.7,.04,-.04],[5.6,.95,.8,-.75,.4,-.9,1],[6.1,1.75,.8,-.98,.5,-.95,1],[9,1.95,.78,-.9,.45,-.75],[13,1.95,.66,-.72,.36,-.5],[16.5,1.8,.5,-.5,.25,-.35],[17.4,1.7,.42,-.42,.2,-.3]],
+  hump:(x,s)=>.5*sstep(5,6.2,s)*(1-sstep(7,13,s))*Math.exp(-((x/.55)**2)*1.3)+.16*sstep(10,14,s)*Math.exp(-(((Math.abs(x)-.9)/.5)**2)),
+  wing:[[1.6,.35,8.0,14.3,.4],[2.1,.34,8.5,14.3,.34],[5.9,.25,12.2,14.2,.12],[6.5,.24,13.1,14.1,.05]],
+  stab:[[1.8,.05,15.2,18.0,.15],[2.1,.05,15.5,18.3,.14],[3.9,.02,17.2,19.1,.07],[4.3,.02,17.7,18.8,.03]],stabPivot:17,
+  fin:{base:[1.9,.35],cant:.03,h:3.1,root:[13.4,17.4],tip:[16.0,17.7],cut:.12},canopy:[4.5,1.9,.54,.72],noz:'round',nozS:18.9,nozX:.86,nozR:1.1};
+const EF={len:16,uw:12,ul:16.2,mid:6,pw:2.6,inlet:[4.9,5.5],
+  rows:[[0,.02,.02,-.02,0,0],[.5,.18,.15,-.13,0,0],[1.5,.4,.34,-.3,0,0],[3,.62,.56,-.5,0,0],[4.7,.74,.72,-.66,.02,-.02],[4.9,.8,.74,-.7,.02,-.75,1],[5.5,1.05,.76,-1.0,.08,-.95,1],[8,1.25,.8,-1.0,.15,-.7],[12,1.25,.7,-.8,.15,-.45],[14.3,1.05,.5,-.5,.1,-.25]],
+  hump:(x,s)=>.4*sstep(4.6,5.6,s)*(1-sstep(8,14,s))*Math.exp(-((x/.45)**2)*1.4),
+  wing:[[1.0,-.2,5.9,14.3,.36],[1.4,-.2,6.5,14.2,.32],[4.8,-.25,11.9,13.9,.12],[5.5,-.25,13.0,13.7,.05]],
+  canard:[[.6,.25,3.3,4.9,.12],[.9,.22,3.6,4.9,.1],[2.1,.02,4.8,5.4,.04]],
+  fin:{base:[0,.6],cant:0,h:2.7,root:[9.3,14.0],tip:[12.7,14.3],cut:.15,single:1},canopy:[3.7,1.6,.48,.6],noz:'round',nozS:15.9,nozX:.5,nozR:.82};
+const F35={len:15.7,uw:12,ul:15.8,mid:6,pw:3,inlet:[4.95,5.8],
+  rows:[[0,.02,.02,-.02,0,0],[.5,.2,.17,-.14,0,0],[1.5,.45,.38,-.34,0,0],[3,.75,.62,-.58,0,0],[4.3,.95,.78,-.74,.02,-.02],[4.9,1.0,.84,-.82,.05,-.1],[4.95,1.1,.85,-.85,.2,-.8,1],[5.8,1.75,.95,-1.05,.25,-.9,1],[8,1.85,1.0,-1.1,.25,-.75],[11,1.75,.85,-.9,.2,-.5],[13,1.3,.65,-.6,.12,-.3],[13.9,.85,.5,-.45,.08,-.2]],
+  hump:(x,s)=>.42*sstep(4.3,5.3,s)*(1-sstep(5.6,10,s))*Math.exp(-((x/.5)**2)*1.4),
+  wing:[[1.4,.1,6.0,12.2,.38],[1.8,.1,6.5,12.1,.34],[4.8,0,9.4,11.2,.12],[5.35,0,10.1,10.7,.05]],
+  stab:[[1.1,0,12.2,14.3,.14],[1.4,0,12.5,14.5,.13],[3.0,-.03,13.9,15.5,.07],[3.45,-.04,14.5,15.0,.03]],stabPivot:13.7,
+  fin:{base:[1.3,.35],cant:.44,h:2.4,root:[9.9,13.2],tip:[11.6,12.9],cut:.2},canopy:[3.7,1.6,.52,.56],noz:'round',nozS:15.3,nozX:0,nozR:1.3};
+const A10={len:16.3,uw:18,ul:16.4,mid:5,pw:2.4,
+  rows:[[0,.1,.1,-.12,0,0],[.3,.4,.3,-.4,0,0],[1.2,.6,.5,-.62,0,0],[3,.7,.75,-.7,0,0],[6,.75,.85,-.7,0,0],[10,.7,.7,-.55,0,0],[13.5,.45,.55,-.1,0,0],[16,.2,.45,.15,.3,.25]],
+  wing:[[.6,-.45,6.0,9.1,.4],[2.6,-.45,6.0,9.1,.38],[7.6,.25,6.9,8.9,.22],[8.75,.4,7.3,8.7,.08]],
+  stab:[[.15,.35,13.3,15.4,.16],[1.5,.35,13.4,15.4,.15],[2.6,.35,13.5,15.4,.13],[2.85,.35,13.6,15.3,.1]],stabPivot:14.6,
+  fin:{base:[2.8,-.2],cant:0,h:2.7,root:[13.0,15.6],tip:[13.7,15.4],cut:.2},canopy:[2.7,1.4,.5,.75],nac:{x:1.45,y:1.15,s0:9.2,s1:11.9,r:.72},noz:'round',nozS:12.7,nozX:1.45,nozY:1.15,nozR:1.05};
+const X99={len:18.9,uw:15,ul:19,mid:7.5,pw:3.4,inlet:[5.95,7.0],rows:F22.rows,hump:F22.hump,
+  wing:[[1.6,.12,10.2,15.9,.4],[2.1,.12,9.9,15.6,.34],[6.4,.22,7.5,9.9,.11],[7.1,.24,7.2,8.5,.05]],
+  canard:[[1.0,.2,4.5,6.7,.14],[1.4,.2,4.9,6.7,.12],[3.2,.28,6.3,7.2,.04]],
+  fin:{base:[1.75,.35],cant:.72,h:3.2,root:[12.4,16.4],tip:[14.9,16.6],cut:.15},canopy:[4.62,1.95,.5,.5],noz:'flat',nozS:17.55,nozX:.82};
 function jetTexture(D,o){const W=2048,[c,x]=canvas(W,W),[bc,b]=canvas(W,W),X=v=>(v/D.uw+.5)*W,Y=s=>s/D.ul*W,r=mulberry(o.seed);
   x.fillStyle=o.base;x.fillRect(0,0,W,W);b.fillStyle='#808080';b.fillRect(0,0,W,W);
   for(const cm of o.camo)for(const[cx,cy,rx,ry,ro]of cm.b){x.save();x.fillStyle=cm.c;if(!o.sharp)x.filter='blur(14px)';x.translate(X(cx),Y(cy));x.rotate(ro);x.beginPath();const n=o.sharp?7:26;
     for(let i=0;i<n;i++){const a=i/n*TAU,k=1+(o.sharp?.5*r()-.2:.16*Math.sin(a*3+cx)+.1*Math.sin(a*5+cy));x.lineTo(Math.cos(a)*rx*k/D.uw*W,Math.sin(a)*ry*k/D.ul*W)}x.fill();x.restore()}
   const poly=(pts,sg)=>{x.beginPath();pts.forEach(([a,s],i)=>x[i?'lineTo':'moveTo'](X(a*sg),Y(s)));x.closePath()};
   const outline=st=>[...st.map(q=>[q[0],q[2]]),...st.slice().reverse().map(q=>[q[0],q[3]])];
-  for(const sg of[-1,1])for(const st of[D.wing,D.stab])if(st){x.save();poly(outline(st),sg);x.clip();x.strokeStyle=o.edge;x.lineWidth=.26/D.uw*W;poly(outline(st),sg);x.stroke();x.restore()}
+  for(const sg of[-1,1])for(const st of[D.wing,D.stab,D.canard])if(st){x.save();poly(outline(st),sg);x.clip();x.strokeStyle=o.edge;x.lineWidth=.26/D.uw*W;poly(outline(st),sg);x.stroke();x.restore()}
   const line=(pts,w=1.6,al=.5)=>{for(const sg of[-1,1])for(const[k,st]of[[x,`rgba(18,22,27,${al})`],[b,'rgba(0,0,0,.75)']]){k.strokeStyle=st;k.lineWidth=w;k.beginPath();pts.forEach(([a,s],i)=>k[i?'lineTo':'moveTo'](X(a*sg),Y(s)));k.stroke()}};
   const w=D.wing,le=a=>{for(let i=1;i<w.length;i++)if(a<=w[i][0]){const t=(a-w[i-1][0])/(w[i][0]-w[i-1][0]);return[lerp(w[i-1][2],w[i][2],t),lerp(w[i-1][3],w[i][3],t)]}return[w.at(-1)[2],w.at(-1)[3]]};
   const x0=w[1][0]+.05,x1=w.at(-2)[0],xm=lerp(x0,x1,.5),ch=(a,f)=>{const[l,t]=le(a);return[a,lerp(l,t,f)]};
@@ -82,6 +115,14 @@ const SKINS={
   su57:{D:SU57,seed:12,base:'#8fa3b2',edge:'#bccad3',sharp:1,camo:[{c:'#4d6276',b:CAMO_S},{c:'#39495a',b:CAMO_T}],mark:'#2d3a48',mark2:'#c3cdd4',code:'57',hp:115,spd:1.04,agi:1.06,name:'Su-57 펠론'},
   enemy:{D:SU57,seed:21,base:'#6d6a66',edge:'#93897c',sharp:1,camo:[{c:'#3c3b3c',b:CAMO_S},{c:'#28282b',b:CAMO_T}],mark:'#8e2d22',mark2:'#d9c7b5',accent:'#a3301f',code:'13',hp:60,spd:.95,agi:.72,name:'적 전투기'},
   ace:{D:SU57,seed:31,base:'#34343a',edge:'#c9a23a',sharp:1,camo:[{c:'#1c1c21',b:CAMO_S}],mark:'#c9a23a',mark2:'#1c1c21',accent:'#c9a23a',code:'ACE',text:'#e0bb55',hp:190,spd:1.08,agi:1.0,name:'적 에이스'},
+  kf21:{D:KF21,seed:51,base:'#7c858d',edge:'#a9b1b6',camo:[{c:'#5f6971',b:[[.7,7,.9,1.4,.2],[-1,10,.9,1.4,-.2],[-2.8,10.6,1.5,1,.5],[3,10.9,1.4,1,-.6],[0,2.4,.7,.9,0]]}],mark:'#3f4a55',mark2:'#c3352f',accent:'#2c5f9e',code:'21',hp:110,spd:.99,agi:1.06,name:'KF-21 보라매'},
+  f15:{D:F15,seed:52,base:'#6d7a86',edge:'#8f9ba5',camo:[{c:'#515d69',b:CAMO_R}],mark:'#3d4751',mark2:'#97a2ab',code:'15',hp:125,spd:1.1,agi:.95,name:'F-15 이글'},
+  ef:{D:EF,seed:53,base:'#929aa0',edge:'#b4babe',camo:[{c:'#7f888f',b:CAMO_T}],mark:'#39424b',mark2:'#d8dcde',accent:'#27496e',code:'EF',hp:105,spd:1.05,agi:1.15,name:'유로파이터 타이푼'},
+  f35:{D:F35,seed:54,base:'#737b82',edge:'#989fa4',camo:[{c:'#5c646b',b:CAMO_T}],mark:'#454e56',mark2:'#8d969c',code:'35',hp:115,spd:.97,agi:1.0,name:'F-35 라이트닝'},
+  a10:{D:A10,seed:55,base:'#6f7669',edge:'#7f8678',camo:[{c:'#4b5446',b:[[-5,7.6,1.8,1,.2],[4,7.4,1.9,1,-.2],[0,5,.8,2,0],[0,12,.7,1.6,0],[7,8,1,.8,0]]}],mark:'#3b4236',mark2:'#8f9688',code:'10',hp:230,spd:.74,agi:.9,name:'A-10 선더볼트'},
+  x99:{D:X99,seed:56,base:'#26282e',edge:'#e0662f',sharp:1,camo:[{c:'#191a1f',b:CAMO_S}],mark:'#e0662f',mark2:'#26282e',accent:'#e0662f',code:'X',hp:140,spd:1.12,agi:1.2,name:'X-99 번개'},
+  drone:{D:B2,seed:57,sc:.34,base:'#59626a',edge:'#2f79b8',camo:[{c:'#48515a',b:CAMO_B}],mark:'#2f79b8',mark2:'#59626a',accent:'#2f79b8',code:'D',hp:55,spd:.98,agi:1.0,name:'드론'},
+  fort:{D:B2,seed:58,sc:4.2,base:'#37383d',edge:'#a3301f',camo:[{c:'#28292d',b:CAMO_B}],mark:'#a3301f',mark2:'#d9c7b5',accent:'#a3301f',code:'Z',hp:2600,spd:.42,agi:.22,name:'공중 요새'},
   b2:{D:B2,seed:41,base:'#474c52',edge:'#5f666d',camo:[{c:'#3b4046',b:CAMO_B}],mark:'#2f3439',mark2:'#6b737a',code:'B2',hp:260,spd:.72,agi:.55,name:'B-2 스피릿'},
   bomber:{D:B2,seed:43,base:'#4a4643',edge:'#6d6257',camo:[{c:'#33302f',b:CAMO_B}],mark:'#8e2d22',mark2:'#b8a894',accent:'#a3301f',code:'B',hp:200,spd:.58,agi:.4,name:'적 폭격기'}};
 const jetCache={},MAT={};
@@ -91,13 +132,15 @@ function jetParts(k){if(jetCache[k])return jetCache[k];const S=SKINS[k],D=S.D,L=
   const c=D.canopy,T=table(D.rows);can.grid(20,28,(a,b)=>{const s=c[0]+(b*2-1)*c[1],u=(a*2-1)*Math.PI/2,f=Math.pow(Math.max(0,Math.sin(Math.PI*Math.pow(b,.80))),.62),h=T(s,2);
     const y0=h*.5;return[Math.sin(u)*c[2]*f,y0+(h*.48+c[3]*f)*Math.pow(Math.max(0,Math.cos(u)),.75),s-L/2]});
   if(D.fin){const F=D.fin,cn=Math.sin(F.cant),cs=Math.cos(F.cant),st=[];for(const t of[0,.2,.4,.6,.8,1-F.cut*.35,1]){const h=t*F.h,cut=t===1?.28:0;st.push([F.base[0]+cn*h,F.base[1]+cs*h,lerp(F.root[0],F.tip[0],t)+cut,lerp(F.root[1],F.tip[1],t)-cut*.6,lerp(.24,.07,t),cs,-cn,t])}
-    for(const sg of[1,-1])plate(fin,st,D,sg,(q,s)=>[(s-q[2])/(q[3]-q[2]),q[7]*.98+.01]);plate(stab,densify(D.stab,3),D,1)}
+    for(const sg of F.single?[1]:[1,-1])plate(fin,st,D,sg,(q,s)=>[(s-q[2])/(q[3]-q[2]),q[7]*.98+.01]);if(D.stab)plate(stab,densify(D.stab,3),D,1)}
+  if(D.canard)for(const sg of[1,-1])plate(g,densify(D.canard,3),D,sg);
+  if(D.nac){const N=D.nac;for(const sg of[1,-1]){g.grid(26,14,(a,b)=>{const t=a*TAU,r=N.r*(.86+.2*Math.sin(Math.PI*Math.pow(b,.7))),s=lerp(N.s0,N.s1,b);return[sg*N.x+Math.cos(t)*r,N.y+Math.sin(t)*r,s-L/2,.5+sg*.02,1-s/D.ul]});dark.grid(20,1,(a,b)=>{const t=a*TAU,r=b*N.r*.84;return[sg*N.x+Math.cos(t)*r,N.y+Math.sin(t)*r,N.s0+.18-L/2]});g.grid(2,6,(a,b)=>{const s=lerp(N.s0+.6,N.s1-.2,b);return[sg*lerp(.2,N.x-.4,a),lerp(.5,N.y-.2,a),s-L/2,.5,1-s/D.ul]})}}
   const noz=[];
   if(D.noz==='flat')for(const up of[1,-1]){const G=new Geo,yy=s=>up>0?lerp(.50,.17,s/1.65):lerp(-.46,-.13,s/1.65);
     for(const of of[0,-.055*up])G.grid(8,6,(a,b)=>{const s=(1.35+.42*(1-Math.abs(a*2-1)))*b;return[(a*2-1)*.60*(1-.10*b),yy(s)+of,s,a,1-b]});noz.push(G.build())}
   else if(D.noz==='round'){const G=new Geo;for(const q of[0,.05])G.grid(24,6,(a,b)=>{const t=a*TAU,r=lerp(.62,.46,b*b)-q;return[Math.cos(t)*r,Math.sin(t)*r,b*1.7,a,1-b]});noz.push(G.build())}
   const[tx,bm]=jetTexture(D,S);
-  return jetCache[k]={S,D,body:g.build(),dark:dark.build(),fin:D.fin&&fin.build(),stab:D.fin&&stab.build(),can:can.build(),noz,
+  return jetCache[k]={S,D,body:g.build(),dark:dark.build(),fin:D.fin&&fin.build(),stab:D.stab&&stab.build(),can:can.build(),noz,
     m:stdMat({map:tx,bumpMap:bm,bumpScale:.9,roughness:.44,metalness:.32,side:THREE.DoubleSide}),mf:stdMat({map:finTexture(S),roughness:.44,metalness:.32,side:THREE.DoubleSide})}}
 function initJetMats(){const[c,x]=canvas(256,256),g=x.createLinearGradient(0,256,0,0);for(const[a,b]of[[0,'#d9d6cf'],[.09,'#c9c4ba'],[.12,'#6e5f52'],[.5,'#4d3f36'],[.8,'#78706a'],[1,'#8d9297']])g.addColorStop(a,b);
   x.fillStyle=g;x.fillRect(0,0,256,256);x.fillStyle='rgba(0,0,0,.35)';for(let i=1;i<8;i++)x.fillRect(i*32-1,0,2,226);x.fillRect(0,128,256,2);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
@@ -107,15 +150,15 @@ function initJetMats(){const[c,x]=canvas(256,256),g=x.createLinearGradient(0,256
    `varying vec2 vU;varying vec3 vN,vV;uniform float uTime,uPow;void main(){float l=vU.y;float r=.15+.85*pow(abs(dot(normalize(vN),normalize(vV))),1.4);float d=.65+.5*sin(l*34.-uTime*3.)*(1.-l)+.12*sin(uTime*90.+l*20.);
     vec3 c=mix(vec3(1.2,.9,1.3),vec3(1.4,.42,.12),smoothstep(0.,.55,l))*pow(1.-l,1.6)*r*d*uPow*3.2;gl_FragColor=vec4(c,0.);}`,{uPow:{value:0}},{transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor})}
 const flameGeo=(()=>{const G=new Geo;G.grid(20,14,(a,b)=>{const t=a*TAU,r=b<.12?lerp(.75,1,b/.12):lerp(1,.12,(b-.12)/.88);return[Math.cos(t)*r,Math.sin(t)*r,b,a,b]});return G.build()})();
-function makeJet(k,shadow){const P=jetParts(k),D=P.D,L=D.len,root=new THREE.Group,g=new THREE.Group;root.add(g);root.g=g;
+function makeJet(k,shadow){const P=jetParts(k),D=P.D,L=D.len,root=new THREE.Group,g=new THREE.Group,sc=P.S.sc||1;root.add(g);root.g=g;g.scale.setScalar(sc);
   const add=(geo,m,par=g)=>{const o=new THREE.Mesh(geo,m);if(shadow)o.castShadow=o.receiveShadow=true;par.add(o);return o};
   add(P.body,P.m);add(P.dark,MAT.dark);add(P.can,MAT.can);root.stabs=[];root.noz=[];root.flames=[];
-  if(P.fin){add(P.fin,P.mf);for(const sg of[1,-1]){const h=new THREE.Group,z=D.stabPivot-L/2;h.position.z=z;const o=add(P.stab,P.m,h);o.position.z=-z;if(sg<0)o.scale.x=-1;g.add(h);root.stabs.push(h)}}
+  if(P.fin)add(P.fin,P.mf);if(P.stab){for(const sg of[1,-1]){const h=new THREE.Group,z=D.stabPivot-L/2;h.position.z=z;const o=add(P.stab,P.m,h);o.position.z=-z;if(sg<0)o.scale.x=-1;g.add(h);root.stabs.push(h)}}
   const flat=D.noz==='flat';
-  if(D.noz!=='none')for(const sg of[1,-1]){const z0=(flat?15.9:16.9)-L/2;for(const n of P.noz){const h=new THREE.Group;h.position.set(sg*D.nozX,flat?0:-.06,z0);add(n,MAT.noz,h);g.add(h);root.noz.push(h)}
+  if(D.noz!=='none')for(const sg of D.nozX?[1,-1]:[1]){const z0=D.nozS-(flat?1.65:1.7)-L/2,ny=D.nozY??(flat?0:-.06),nr=D.nozR||1;for(const n of P.noz){const h=new THREE.Group;h.position.set(sg*D.nozX,ny,z0);if(!flat)h.scale.set(nr,nr,1);add(n,MAT.noz,h);g.add(h);root.noz.push(h)}
     if(flat)for(const e of[-.6,.6]){const w=add(new THREE.BoxGeometry(.06,.55,1.1),MAT.noz);w.position.set(sg*D.nozX+e,.02,z0+.55)}
-    const f=new THREE.Mesh(flameGeo,MAT.flame());f.position.set(sg*D.nozX,.02,D.nozS-L/2-.75);f.renderOrder=5;g.add(f);root.flames.push(f)}
-  const tp=D.wing.at(-1);root.tip=new V3(tp[0],tp[1],tp[3]-L/2);root.len=L;
-  root.setPower=(thr,ab,pitch=0,roll=0)=>{for(const f of root.flames){f.scale.set(flat?.5:.44,flat?.16+.08*ab:.42,ab>.02?lerp(2,7.5,ab)*rnd(.93,1.07):.9);f.material.uniforms.uPow.value=ab>.02?.5+ab*.9:.22*thr;f.rotation.x=flat?pitch*.22:0}
+    const f=new THREE.Mesh(flameGeo,MAT.flame());f.position.set(sg*D.nozX,D.nozY??.02,D.nozS-L/2-.75);f.userData.r=nr;f.renderOrder=5;g.add(f);root.flames.push(f)}
+  const tp=D.wing.at(-1);root.tip=new V3(tp[0],tp[1],tp[3]-L/2).multiplyScalar(sc);root.len=L*sc;
+  root.setPower=(thr,ab,pitch=0,roll=0)=>{for(const f of root.flames){f.scale.set(flat?.5:.44*f.userData.r,flat?.16+.08*ab:.42*f.userData.r,ab>.02?lerp(2,7.5,ab)*rnd(.93,1.07):.9);f.material.uniforms.uPow.value=ab>.02?.5+ab*.9:.22*thr;f.rotation.x=flat?pitch*.22:0}
     if(flat)for(const n of root.noz)n.rotation.x=pitch*.22;if(root.stabs.length){root.stabs[0].rotation.x=pitch*.3+roll*.2;root.stabs[1].rotation.x=pitch*.3-roll*.2}};
   return root}

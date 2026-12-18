@@ -43,7 +43,7 @@ void main(){vec3 p=vWP;float dist=length(p-cameraPosition);vec4 tn=texture2D(uTe
  vec2 q=p.z>0.?(p.xz-vec2(0.,${BASEPOS[0].z}.)):-(p.xz-vec2(0.,${BASEPOS[1].z}.));vec2 du=vec2(q.x/1200.+.5,.5-q.y/1200.);
  if(abs(q.x)<598.&&abs(q.y)<598.){vec4 dc=p.z>0.?texture2D(uDec0,du):texture2D(uDec1,du);dc.rgb/=max(dc.a,.01);al=mix(al,dc.rgb*(.72+.36*c.g+.22*d.b),dc.a);
   n=normalize(mix(n,vec3(0.,1.,0.),dc.a*.9));
-  if(uGrid>0.&&p.z>0.&&length(q)<375.){vec2 gq=abs(fract(q/56.)-.5);float l=smoothstep(.487,.497,max(gq.x,gq.y));al=mix(al,vec3(.2,1.,.9),l*.45*uGrid);
+  if(uGrid*p.z>0.&&length(q)<375.){vec2 gq=abs(fract(q/56.)-.5);float l=smoothstep(.487,.497,max(gq.x,gq.y));al=mix(al,vec3(.2,1.,.9),l*.45);
    vec2 gg=abs(q-uGhost.xy);if(max(gg.x,gg.y)<27.&&uGhost.w>.5)al=mix(al,uGhost.z>.5?vec3(.1,1.,.45):vec3(1.2,.12,.06),.6);}}
  float sh=tn.a*cloudShade(p);if(dot(q,q)<600000.)sh*=baseShadow(p+vec3(0.,.4,0.));
  float nl=max(dot(n,uSunDir),0.);vec3 amb=mix(uAmb*.55+vec3(.02,.03,.02),uAmb*1.15,n.y)*mix(.45,1.,tn.b);
