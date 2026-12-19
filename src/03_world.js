@@ -3,19 +3,21 @@ const BASEPOS=[{x:0,z:4600,dir:1},{x:0,z:-4600,dir:-1}],PADH=22;
 const ISLES=[{x:150,z:5000,r:2350,pk:640,s:1},{x:-150,z:-5000,r:2350,pk:700,s:2},{x:-3900,z:700,r:1250,pk:420,s:3},{x:3700,z:-500,r:1400,pk:520,s:4},{x:1500,z:900,r:420,pk:130,s:5},{x:-1500,z:-700,r:480,pk:170,s:6},{x:-6100,z:-4200,r:1300,pk:460,s:7},{x:6200,z:4100,r:1350,pk:480,s:8},{x:5900,z:-6400,r:900,pk:300,s:9},{x:-6200,z:6200,r:1000,pk:330,s:10}];
 let HM=null;
 function rawHeight(x,z){let best=-70;
-  for(const I of ISLES){const dx=x-I.x,dz=z-I.z;let d=Math.hypot(dx,dz)/I.r;if(d>1.7)continue;
+  for(const I of G.sea?SEAISLES:ISLES){const dx=x-I.x,dz=z-I.z;let d=Math.hypot(dx,dz)/I.r;if(d>1.7)continue;
     d+=fbm2(x/900+I.s*9,z/900+I.s*5,4,256,I.s*13)*.62;
     const land=1-d;let h=land<0?Math.max(-70,land*150):30*sstep(0,.22,land)+land*14;
     if(land>.1){const m=sstep(.12,.62,land);const q=.55+.75*fbm2(x/1500+I.s*2,z/1500+I.s*4,2,256,I.s*23);h+=m*I.pk*q*Math.pow(ridge2(x/1700+I.s*3,z/1700+I.s*7,6,I.s*17),1.25)*1.12+m*fbm2(x/210,z/210,3,256,9)*22}
     best=Math.max(best,h)}
-  for(const B of BASEPOS){const d=Math.hypot(x-B.x,z-B.z);const k=1-sstep(600,1080,d);if(k>0)best=lerp(best,PADH,k)}
+  if(!G.sea)for(const B of BASEPOS){const d=Math.hypot(x-B.x,z-B.z);const k=1-sstep(600,1080,d);if(k>0)best=lerp(best,PADH,k)}
   return best}
 function buildHeight(){HM=new Float32Array(HN*HN);
   for(let j=0;j<HN;j++)for(let i=0;i<HN;i++)HM[j*HN+i]=rawHeight(-WH+(i+.5)*HC,-WH+(j+.5)*HC);
   const hf=new Uint16Array(HN*HN);for(let i=0;i<hf.length;i++)hf[i]=THREE.DataUtils.toHalfFloat(HM[i]);
   U.uHeight.value=dataTex(hf,HN,HN,{format:THREE.RedFormat,type:THREE.HalfFloatType,mip:false,clamp:true})}
-function groundH(x,z){const u=clamp((x+WH)/HC-.5,0,HN-1.001),v=clamp((z+WH)/HC-.5,0,HN-1.001),i=u|0,j=v|0,f=u-i,g=v-j,k=j*HN+i;
+function terH(x,z){const u=clamp((x+WH)/HC-.5,0,HN-1.001),v=clamp((z+WH)/HC-.5,0,HN-1.001),i=u|0,j=v|0,f=u-i,g=v-j,k=j*HN+i;
   return lerp(lerp(HM[k],HM[k+1],f),lerp(HM[k+HN],HM[k+HN+1],f),g)}
+// 바다 모드에서는 배의 갑판도 땅으로 친다
+function groundH(x,z){if(G.sea){const d=deckAt(x,z);if(d!==null)return d}return terH(x,z)}
 const surfH=(x,z)=>Math.max(0,groundH(x,z));
 function bakeTerrainLight(){const d=U.uSunDir.value,a=new Uint8Array(HN*HN*4),sh=new Float32Array(HN*HN).fill(1);const hl=Math.hypot(d.x,d.z),sx=d.x/hl,sz=d.z/hl,sl=d.y/hl*HC;
   for(let j=1;j<HN-1;j++)for(let i=1;i<HN-1;i++){const k=j*HN+i,h=HM[k];if(h<-3)continue;let s=1;
@@ -65,8 +67,8 @@ function buildTrees(scene){const r=mulberry(99),parts=[];const P=[],C=[];
   const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.computeVertexNormals();
   const n=g.attributes.normal;for(let i=0;i<n.count;i++){const v=new V3(P[i*3],P[i*3+1]-5,P[i*3+2]).normalize();n.setXYZ(i,v.x,v.y,v.z)}
   const m=stdMat({vertexColors:true,roughness:1,envMapIntensity:.8});const cells={};
-  for(const I of ISLES)for(let t=0;t<I.r*I.r/260;t++){const a=r()*TAU,d=Math.sqrt(r())*I.r*1.2,x=I.x+Math.cos(a)*d,z=I.z+Math.sin(a)*d,h=groundH(x,z);if(h<12||h>330)continue;
-    if(BASEPOS.some(b=>Math.hypot(x-b.x,z-b.z)<560))continue;const sl=Math.abs(groundH(x+9,z)-h)+Math.abs(groundH(x,z+9)-h);if(sl>7)continue;
+  for(const I of G.sea?SEAISLES:ISLES)for(let t=0;t<I.r*I.r/260;t++){const a=r()*TAU,d=Math.sqrt(r())*I.r*1.2,x=I.x+Math.cos(a)*d,z=I.z+Math.sin(a)*d,h=groundH(x,z);if(h<12||h>330)continue;
+    if(!G.sea&&BASEPOS.some(b=>Math.hypot(x-b.x,z-b.z)<560))continue;const sl=Math.abs(groundH(x+9,z)-h)+Math.abs(groundH(x,z+9)-h);if(sl>7)continue;
     const f=U.uNoise.value.image.data,tx=(u,v,c)=>f[((((v*512|0)%512+512)%512)*512+((u*512|0)%512+512)%512)*4+c]/255;
     if(tx(x/1400,z/1400,0)*.45+tx(x/230,z/230,1)*.55+sstep(20,90,h)*.1<.49)continue;const k=(x/700|0)+'_'+(z/700|0)+(x<0)+(z<0);(cells[k]=cells[k]||[]).push([x,h,z,.7+r()*.9,r()*TAU])}
   const M=new THREE.Matrix4,q=new Q4,up=new V3(0,1,0);treeCells=[];

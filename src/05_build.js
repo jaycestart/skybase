@@ -52,7 +52,7 @@ function bGeo(t){if(BGEO[t])return BGEO[t];const k=new Kit,h=new Kit;let head=nu
   }else{k.box(0,0,0,34,11,24,0x93a0a6).box(0,11,0,35,.8,25,CONC2);for(let i=-2;i<3;i++)k.add(archShell(3.3,24,.55),i*6.8,11.6,0,STEEL);k.box(-8,0,-12.1,11,8.4,.5,0x2b3338).box(8,0,-12.1,11,8.4,.5,0x2b3338).box(-8,8.4,-12.2,11.6,.6,.6,0xb9a13a).box(8,8.4,-12.2,11.6,.6,.6,0xb9a13a).win(0,7,12.1,30,2,9).win(17.1,6,0,20,2,6,0x1a3240,'z').box(22,0,4,6,5,10,CONC).ac(22,5,4).box(-8,0,-17,4,2.6,7,OLV).box(8,0,-18,6,1.2,3,0xb9a13a).cyl(-14,11.8,8,.8,6,STEEL,.8,10).cyl(-11,11.8,8,.8,5,STEEL,.8,10)}
   return BGEO[t]={g:k.mesh(),h:head&&head.mesh(),hy}}
 let matB;
-function makeBuilding(t){matB=matB||stdMat({vertexColors:true,roughness:.78,metalness:.08,side:THREE.DoubleSide},true);const G=bGeo(t),o=new THREE.Group,a=new THREE.Mesh(G.g,matB);a.layers.enable(3);o.add(a);if(G.h){const h=new THREE.Mesh(G.h,matB);h.position.y=G.hy;h.layers.enable(3);o.add(h);o.head=h}return o}
+function makeBuilding(t,side){if(G.sea)return makeShip(t,side);matB=matB||stdMat({vertexColors:true,roughness:.78,metalness:.08,side:THREE.DoubleSide},true);const M=bGeo(t),o=new THREE.Group,a=new THREE.Mesh(M.g,matB);a.layers.enable(3);o.add(a);if(M.h){const h=new THREE.Mesh(M.h,matB);h.position.y=M.hy;h.layers.enable(3);o.add(h);o.head=h}return o}
 // 기지 바닥(활주로·유도로·콘크리트) 그림
 function paintBase(cv,B){const x=cv.getContext('2d'),W=cv.width,k=W/1200,X=v=>(v+600)*k,r=mulberry(B.side+3);x.clearRect(0,0,W,W);
   const R=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(X(a-w/2),X(b-h/2),w*k,h*k)};

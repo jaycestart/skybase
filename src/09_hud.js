@@ -6,9 +6,9 @@ const _pv=new V3;
 function proj(p){_pv.copy(p).applyMatrix4(G.camera.matrixWorldInverse);const b=_pv.z>-1;_pv.applyMatrix4(G.camera.projectionMatrix);return{x:(_pv.x*.5+.5)*HUD.w,y:(.5-_pv.y*.5)*HUD.h,b}}
 function drawHud(dt){const x=HUD.x,W=HUD.w,H=HUD.h;x.setTransform(HUD.d,0,0,HUD.d,0,0);x.clearRect(0,0,W,H);const pl=G.player;if(G.mode!=='war'||!pl)return;
   const k=clamp(Math.min(W/1280,H/720),.62,1.25);x.lineWidth=1.6;x.textBaseline='middle';x.shadowColor='rgba(0,20,10,.75)';x.shadowBlur=3;
-  const F=(s,b)=>{x.font=`${b?'700 ':'500 '}${Math.round(s*k)}px "Bahnschrift","DIN Alternate","Malgun Gothic",sans-serif`},T=(t,a,b,c=GR,al='center')=>{x.fillStyle=c;x.textAlign=al;x.fillText(t,a,b)};
+  const F=(s,b)=>{x.font=`${b?'700 ':'500 '}${Math.round(s*k)}px "Bahnschrift","DIN Alternate","Malgun Gothic",sans-serif`},T=(t,a,b,c=GR,al='center')=>{x.fillStyle=c;x.textAlign=al;x.fillText(typeof t==='string'?seaT(t):t,a,b)};
   drawMsgs(x,W,H,k,F,T,dt);drawWarBars(x,W,k,F,T);
-  if(nukeView()||pl.dead||pl.st==='off'&&pl.offT>2)return;const main=pl.hp<pl.max*.3?RD:GR;
+  if(nukeView()||sinkView()||pl.dead||pl.st==='off'&&pl.offT>2)return;const main=pl.hp<pl.max*.3?RD:GR;
   // 기수 방향
   const far=fwdOf(pl.h,pl.p,new V3).multiplyScalar(2500).add(pl.pos),c=proj(far);const cx=c.x,cy=c.y;
   x.strokeStyle=main;x.beginPath();x.arc(cx,cy,9*k,0,TAU);x.moveTo(cx-24*k,cy);x.lineTo(cx-9*k,cy);x.moveTo(cx+9*k,cy);x.lineTo(cx+24*k,cy);x.moveTo(cx,cy-18*k);x.lineTo(cx,cy-9*k);x.stroke();
@@ -30,7 +30,7 @@ function drawHud(dt){const x=HUD.x,W=HUD.w,H=HUD.h;x.setTransform(HUD.d,0,0,HUD.
   for(const i of G.items||[]){const d=i.p.distanceTo(pl.pos),p=proj(i.p);if(d>4200||p.b)continue;const c={gold:YL,fix:GR,ammo:BL,od:'#ff9c4b'}[i.t],s=7*k;x.strokeStyle=c;x.beginPath();x.moveTo(p.x-s,p.y-s*.6);x.lineTo(p.x,p.y-s*1.2);x.lineTo(p.x+s,p.y-s*.6);x.lineTo(p.x+s,p.y+s*.6);x.lineTo(p.x,p.y+s*1.2);x.lineTo(p.x-s,p.y+s*.6);x.closePath();x.stroke();F(12);T(`${ITEMS[i.t][0]} ${(d/1000).toFixed(1)}km`,p.x,p.y+s*1.2+10*k,c)}
   if(tgt){const p=proj(tgt.pos);if(p.b||p.x<30||p.x>W-30||p.y<30||p.y>H-30){_pv.copy(tgt.pos).applyMatrix4(G.camera.matrixWorldInverse);const a=Math.atan2(-_pv.y,_pv.x),r=Math.min(W,H)*.30,X=W/2+Math.cos(a)*r*1.25,Y=H/2+Math.sin(a)*r;x.save();x.translate(X,Y);x.rotate(a);x.fillStyle=GR;x.beginPath();x.moveTo(15*k,0);x.lineTo(-8*k,-9*k);x.lineTo(-3*k,0);x.lineTo(-8*k,9*k);x.fill();x.restore();F(12);T((tgt.pos.distanceTo(pl.pos)/1000).toFixed(1)+'km',X,Y+18*k)}}
   // 폭탄 낙하점
-  if(pl.bomb>0&&pl.pos.y<2400){const im=bombImpact(pl,HUD.im=HUD.im||new V3);if(im&&Math.abs(im.z-G.bases[1].c.z)<900){const p=proj(im);if(!p.b){let on=false;for(const b of G.bases[1].list)if(!b.dead&&Math.hypot(b.gp.x-im.x,b.gp.z-im.z)<b.r+10)on=true;x.strokeStyle=on?RD:GR;x.beginPath();x.ellipse(p.x,p.y,16*k,9*k,0,0,TAU);x.moveTo(p.x-3,p.y);x.lineTo(p.x+3,p.y);x.stroke();F(12);T(on?'폭탄 투하':'폭탄',p.x,p.y+18*k,on?RD:GR)}}}
+  if(pl.bomb>0&&pl.pos.y<2400){const im=bombImpact(pl,HUD.im=HUD.im||new V3);if(im&&Math.abs(im.z-G.bases[1].c.z)<900){const p=proj(im);if(!p.b){let on=false;for(const b of G.bases[1].list)if(!b.dead&&offB(b,im.x,im.z)<(b.D.hw?6:b.r+10))on=true;x.strokeStyle=on?RD:GR;x.beginPath();x.ellipse(p.x,p.y,16*k,9*k,0,0,TAU);x.moveTo(p.x-3,p.y);x.lineTo(p.x+3,p.y);x.stroke();F(12);T(on?'폭탄 투하':'폭탄',p.x,p.y+18*k,on?RD:GR)}}}
   // 레이더 (왼쪽 아래, 비스듬한 초록 판)
   {const s=Math.min(190*k,H*.28),X=26*k+(document.body.classList.contains('touch')?W*.02:0),Y=H-s-(document.body.classList.contains('touch')?H*.36:30*k);x.save();x.shadowBlur=0;x.transform(1,-.045,.03,1,X,Y+6*k);x.fillStyle='rgba(4,58,28,.55)';x.strokeStyle='#39ff88';x.lineWidth=2;x.fillRect(0,0,s,s);x.strokeRect(0,0,s,s);x.beginPath();x.rect(0,0,s,s);x.clip();const C=s/2,CY=s*.62,R=5200,sc=s*.6/R;x.lineWidth=1;x.globalAlpha=.55;for(const r of[.25,.5,.75])x.beginPath(),x.arc(C,CY,s*r*.8,0,TAU),x.stroke();x.beginPath();x.moveTo(C,CY);x.lineTo(0,CY-s*.75);x.moveTo(C,CY);x.lineTo(s,CY-s*.75);x.stroke();x.globalAlpha=1;
     const ch=Math.cos(pl.h),sh=Math.sin(pl.h),bl=q=>{const dx=q.x-pl.pos.x,dz=q.z-pl.pos.z;return[C+(dx*ch-dz*sh)*sc,CY+(dx*sh+dz*ch)*sc]};

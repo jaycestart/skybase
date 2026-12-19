@@ -4,7 +4,7 @@ const NUKE={c:20000,max:5,R:220};
 function nukeHurt(q,p,s){const d=Math.hypot(q.gp.x-p.x,q.gp.z-p.z),ai=strong(s?0:1);return(1-sstep(230,560,d))*(q.t==='hq'?ai?.25:G.pvp?.35:.5:ai?.5:1.2)}
 const nukes=()=>SV.nuke|0;
 // 쓴 즉시 저장한다. 대전에서는 빌려 온 저장(SV)이 아니라 진짜 저장에서 뺀다
-function useNuke(){SV.nuke=Math.max(0,nukes()-1);const r=G.realSV;if(r){r.nuke=Math.min(r.nuke|0,SV.nuke);try{localStorage.setItem(SAVE_KEY,JSON.stringify(r))}catch(e){}}else save()}
+function useNuke(){SV.nuke=Math.max(0,nukes()-1);const r=G.realSV;if(r){r.nuke=Math.min(r.nuke|0,SV.nuke);acMark(r);try{localStorage.setItem(SAVE_KEY,JSON.stringify(r))}catch(e){}}else save()}
 // 지금 놓으면 어디에 떨어지나
 function nukeSpot(pl){const p=pl.pos.clone(),v=pl.vel.clone();for(let i=0;i<440;i++){v.y-=19*.05;p.addScaledVector(v,.05);if(p.y<=surfH(p.x,p.z))return p}return null}
 function nukeStep(pl){if(nukes()<1){G.nkr=false;INP.nk=false;return}const c=G.bases[1].c,near=p=>Math.hypot(p.x-c.x,p.z-c.z);
@@ -28,13 +28,13 @@ function nukeFx(p){FX.n=Math.min(FX.n,1500);const v=G.camera?p.distanceTo(G.came
   // 기둥
   for(let i=0;i<100;i++){const h=i/100,a=rnd(TAU),r=rnd(4,20)*(1.5-Math.sin(h*Math.PI)*.8);P(Math.cos(a)*r,10+h*10,Math.sin(a)*r,{vx:Math.cos(a)*rnd(4),vy:3+h*92,vz:Math.sin(a)*rnd(4),s:rnd(14,20),ds:rnd(20,32),life:i%3?rnd(18,25):rnd(6,8),a:1,heat:i%3?.06:1.2,c:[.19,.155,.13]})}
   // 땅을 훑는 먼지
-  for(let i=0;i<90;i++){const a=rnd(TAU),k=i%3?rnd(130,250):rnd(20,130);P(Math.cos(a)*20,8,Math.sin(a)*20,{vx:Math.cos(a)*k,vy:rnd(4,26),vz:Math.sin(a)*k,s:rnd(15,23),ds:rnd(46,72),life:rnd(13,20),a:.85,drag:.62,c:[.42,.36,.29]})}
+  for(let i=0;i<90;i++){const a=rnd(TAU),k=i%3?rnd(130,250):rnd(20,130);P(Math.cos(a)*20,8,Math.sin(a)*20,{vx:Math.cos(a)*k,vy:rnd(4,26),vz:Math.sin(a)*k,s:rnd(15,23),ds:rnd(46,72),life:rnd(13,20),a:.85,drag:.62,c:groundH(p.x,p.z)<0||G.sea?[.62,.68,.72]:[.42,.36,.29]})}
   for(let i=0;i<60;i++){const a=rnd(TAU),e=rnd(.15,1),k=rnd(150,330);P(0,20,0,{vx:Math.cos(a)*k,vy:e*k*.8,vz:Math.sin(a)*k,s:rnd(3,7),life:rnd(1.4,3.2),a:1,add:3,c:[2.6,1.2,.35],drag:.7,buo:-40})}}
 function stepNukes(dt){if(G.fl>0)G.fl=Math.max(0,G.fl-dt*(G.fl>.5?.75:.42));if(G.nks&&G.nks.length){for(const n of G.nks)n.t+=dt;G.nks=G.nks.filter(n=>n.t<5)}
   for(const b of G.bombs)if(b.nk)puff({x:b.p.x,y:b.p.y,z:b.p.z,s:1.6,ds:6,life:1.8,a:.5,c:[.75,.75,.75]})}
 function drawNukes(cam){for(const n of G.nks||[]){const R=70+330*n.t,k=Math.pow(1-n.t/5,2)*.55,N=72,w=10+n.t*16;for(const[y,q]of[[14,1],[14+R*.22,.45]]){const r=y>14?R*.95:R;for(let i=0;i<N;i++){const a=i/N*TAU,e=(i+1)/N*TAU;_a.set(n.p.x+Math.cos(a)*r,n.p.y+y,n.p.z+Math.sin(a)*r);_c.set(n.p.x+Math.cos(e)*r,n.p.y+y,n.p.z+Math.sin(e)*r);ribbon(_a,_c,w,w,k*q*1.5,k*q*1.35,k*q*1.1,0,0,cam)}}}}
 // 사령부가 무너지는 폭발은 섬광이 가신 뒤 멀리서 보여 준다
-const nukeView=()=>G.nkp&&(G.over&&G.t-G.nk<14||G.nkw&&!G.over&&G.t-G.nk<5);
+const nukeView=()=>!(G.sea&&G.over&&G.t-G.nk>6)&&G.nkp&&(G.over&&G.t-G.nk<14||G.nkw&&!G.over&&G.t-G.nk<5);
 // 산에 가리지 않는 쪽을 고른다
 function nukeSpotCam(p,c){let best=1e9,ba=0;const a0=Math.atan2(c.position.x-p.x,c.position.z-p.z);for(let i=0;i<32;i++){const a=a0+i/32*TAU;let y=640;for(let j=2;j<=20;j++){const k=j/20,d=1300*k,g=surfH(p.x+Math.sin(a)*d,p.z+Math.cos(a)*d)+25;y=Math.max(y,(g-20)/k+20)}const s=y+Math.abs(wrapA(a-a0))*30;if(s<best){best=s;ba=a;G.nkh=Math.min(y,1000)}}return ba}
 function nukeCam(c,dt){const p=G.nkp;if(G.nka===undefined)G.nka=nukeSpotCam(p,c);const a=G.nka+(G.t-G.nk)*.012,R=1300;c.position.set(p.x+Math.sin(a)*R,G.nkh,p.z+Math.cos(a)*R);c.position.y=Math.max(c.position.y,surfH(c.position.x,c.position.z)+30);c.up.set(0,1,0);c.lookAt(p.x,p.y+lerp(140,255,sstep(0,6,G.t-G.nk)),p.z)}

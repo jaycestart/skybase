@@ -6,9 +6,10 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <style>/*STYLE*/</style></head><body>
 <canvas id="gl"></canvas><canvas id="hud"></canvas>
-<div id="menu" class="scr"><div class="title"><h1>SKYBASE</h1><p>기지를 짓고, 적의 기지를 타격하세요</p><button id="m-go" class="big">시작</button><button id="m-net">친구와 하기</button><button id="m-help" class="sub">조작법</button><span id="m-stage"></span></div></div>
+<div id="menu" class="scr"><div class="title"><h1>SKYBASE</h1><p>땅에서는 기지를, 바다에서는 항공모함을 타격하세요</p><button id="m-go" class="big">기지 모드</button><button id="m-sea" class="big">바다 모드</button><button id="m-net">친구와 하기</button><button id="m-acc" class="sub">로그인</button><button id="m-help" class="sub">조작법</button><em id="m-stage"></em><em id="m-id"></em></div></div>
 <div id="base" class="scr"><header><b class="gold">$ <span id="b-gold"></span></b><span id="b-lvl"></span><span id="b-slot"></span><span id="b-stage"></span><i></i><button id="b-menu" class="sub">처음으로</button><button id="b-help" class="sub">조작법</button><button id="b-jet" class="sub">격납고</button></header><aside id="b-info"></aside><aside id="b-mis"></aside><footer><div id="b-bar"></div><button id="b-go" class="big">출격</button></footer></div>
 <div id="net" class="scr modal"><div id="n-in" class="box"></div></div>
+<div id="acc" class="scr modal"><div id="acc-in" class="box"></div></div>
 <div id="hangar" class="scr modal"><div id="h-in" class="box"></div></div>
 <div id="help" class="scr modal"><div id="help-in" class="box"></div></div>
 <div id="pause" class="scr modal"><div class="box"><h2>일시정지</h2><div id="pause-set"></div><button id="p-go" class="big">계속하기</button><button id="p-help" class="sub">조작법</button><button id="p-quit" class="sub">작전 포기</button></div></div>

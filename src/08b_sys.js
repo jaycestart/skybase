@@ -22,7 +22,7 @@ function got(g,x,t,stat){if(stat)G.stats[stat]=(G.stats[stat]||0)+1;
 
 // ---- 임무 ----
 const MIS={air:['적 기체 %대 격추',[5,8,12],55],gnd:['적 건물 %개 파괴',[3,5,8],80],item:['보급품 %개 획득',[2,4],110],sp:['특수무장 %번 사용',[4,8],45],sk:['스킬 %번 사용',[4,7],45],tk:['공중 기술 %번 사용',[5,10],35],win:['작전 %번 성공',[1,2],450],streak:['%연속 격추',[2,3,4],140],net:['친구와 %판 하기',[1,2],500]};
-const misText=m=>MIS[m.t][0].replace('%',m.n);
+const misText=m=>seaT(MIS[m.t][0].replace('%',m.n));
 function fillMissions(){SV.mis=(SV.mis||[]).filter(m=>m&&MIS[m.t]&&m.p<m.n);const ks=Object.keys(MIS);while(SV.mis.length<3){const t=pick(ks.filter(k=>!SV.mis.some(m=>m.t===k))),n=pick(MIS[t][1]);SV.mis.push({t,n,p:0,r:Math.round(MIS[t][2]*n*(1+SV.lvl*.06)/10)*10})}}
 function mprog(t,k=1,max){for(const m of SV.mis||[])if(m.t===t&&m.p<m.n){m.p=Math.min(m.n,max?Math.max(m.p,k):m.p+k);if(m.p>=m.n){earn(m.r,m.r*.3|0,`임무 완료: ${misText(m)} +${m.r}`);snd.ok()}}}
 
@@ -74,9 +74,9 @@ function airStrike(side,gp,own,v){const c=gp.clone();for(let i=0;i<5+v;i++)G.lat
 // ---- 공중 요새, 레이저 방공탑 ----
 function fortGuns(pl,dt){pl.ft=(pl.ft||0)-dt;if(pl.ft>0)return;pl.ft=.07;pl.fk=(pl.fk||0)+1;if(pl.fk%26>16)return;let T=null,bd=1300;for(const q of G.planes)if(q.side!==pl.side&&!q.dead&&q.dying===undefined){const d=q.pos.distanceTo(pl.pos);if(d<bd){bd=d;T=q}}if(T)aiGun(pl,T);
   if(T&&T.hum&&G.pmcd<=0){G.pmcd=G.maxPm*1.2;shootM(pl,T)}}
-function stepLaser(b,B,E,dt){b.cd-=dt;if(b.cd>0)return;const R=1150+b.l*150,hd=q=>{aimDir(b.pos,q,ZERO,1e6,_c);b.o.head.rotation.y=Math.atan2(-_c.x,-_c.z)-b.o.rotation.y;_a.copy(b.gp);_a.y+=19.5;G.beams.push({a:_a.clone(),b:q.clone(),t:.12,c:B.side?[6,1.4,1]:[1,3.4,7],w:.5})};
-  if(!NET.guest){const m=G.missiles.find(m=>m.side!==B.side&&!m.kill&&m.pos.distanceTo(b.pos)<R*.75);if(m){m.kill=true;if(NET.on&&m.mid)NET.all(['mx',m.mid]);b.cd=3-b.l*.5;hd(m.pos);return}}
-  let T=null,bd=R;for(const q of E){const d=q.pos.distanceTo(b.pos);if(d<bd&&q.pos.y>surfH(q.pos.x,q.pos.z)+8){bd=d;T=q}}if(!T){b.o.head.rotation.y+=dt*.3;return}b.n=(b.n||0)+1;b.cd=b.n%14===0?2.4:.1;hd(T.pos);if(NET.guest?T.player:!(T.hum&&T.rem))hurtPlane(T,(strong(B.side)?2.6:1.5*G.edmg)*LMUL(b.l),b)}
+function stepLaser(b,B,E,dt){b.cd-=dt;if(b.cd>0)return;const R=800+b.l*100,hd=q=>{aimDir(b.pos,q,ZERO,1e6,_c);b.o.head.rotation.y=Math.atan2(-_c.x,-_c.z)-b.o.rotation.y;_a.copy(b.gp);_a.y+=b.D.my||19.5;G.beams.push({a:_a.clone(),b:q.clone(),t:.12,c:B.side?[6,1.4,1]:[1,3.4,7],w:.5})};
+  if(!NET.guest){const m=G.missiles.find(m=>m.side!==B.side&&!m.kill&&m.pos.distanceTo(b.pos)<R*.75);if(m){m.kill=true;if(NET.on&&m.mid)NET.all(['mx',m.mid]);b.cd=5-b.l*.6;hd(m.pos);return}}
+  let T=null,bd=R;for(const q of E){const d=q.pos.distanceTo(b.pos);if(d<bd&&q.pos.y>surfH(q.pos.x,q.pos.z)+8){bd=d;T=q}}if(!T){b.o.head.rotation.y+=dt*.3;return}b.n=(b.n||0)+1;b.cd=b.n%10===0?3:.1;hd(T.pos);if(NET.guest?T.player:!(T.hum&&T.rem))hurtPlane(T,(strong(B.side)?1.8:1*G.edmg)*LMUL(b.l),b)}
 
 // ---- 내 기체에 매 순간 ----
 function sysStep(pl,dt,cand){pl.scd=(pl.scd||0)-dt;if(G.od>0)G.od-=dt;if(G.emp>0)G.emp-=dt;if(pl.shd>0)pl.shd-=dt;

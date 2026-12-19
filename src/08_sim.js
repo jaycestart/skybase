@@ -3,33 +3,37 @@ const G={mode:'menu',t:0,shake:0,planes:[],missiles:[],bullets:[],bombs:[],flare
 const CELL=56,LMUL=l=>1+.45*(l-1);
 const DEFAULT_BASE=[['hq',3,3,1],['refinery',-2,3,1],['hangar',3,0,1],['aaa',-2,-3,1],['depot',-2,0,1]];
 const SAVE_KEY='skybase1';
-const S0=()=>({gold:1200,xp:0,lvl:1,stage:1,b:DEFAULT_BASE.map(a=>[...a]),jet:'f22',own:['f22'],up:{eng:0,arm:0,gun:0,msl:0},sw:'multi',ownSw:['multi'],sk:['heal','emp'],skl:{heal:1,emp:1},mis:[],nuke:0,name:'',set:{q:-1,sens:1,inv:0,lean:1,vol:.6},seen:0});
-let SV=S0();try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));if(s&&s.b)SV={...SV,...s,up:{...SV.up,...s.up},skl:{...SV.skl,...s.skl},set:{...SV.set,...s.set}}}catch(e){}
-const save=()=>{if(G.noSave)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify(SV))}catch(e){}};
+const S0=()=>({gold:1200,xp:0,lvl:1,stage:1,b:DEFAULT_BASE.map(a=>[...a]),jet:'f22',own:['f22'],up:{eng:0,arm:0,gun:0,msl:0},sw:'multi',ownSw:['multi'],sk:['heal','emp'],skl:{heal:1,emp:1},mis:[],nuke:0,ss:1,fb:DEFAULT_FLEET.map(a=>[...a]),name:'',set:{q:-1,sens:1,inv:0,lean:1,vol:.6},seen:0});
+const normSV=s=>{const d=S0();return{...d,...s,up:{...d.up,...s.up},skl:{...d.skl,...s.skl},set:{...d.set,...s.set}}};
+let SV=S0();try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));if(s&&s.b)SV=normSV(s)}catch(e){}
+const save=()=>{if(G.noSave)return;acMark(SV);try{localStorage.setItem(SAVE_KEY,JSON.stringify(SV))}catch(e){}};
 // 강한 쪽(혼자·협동에서 우리 편)인가. 대전에서는 두 편의 AI가 똑같이 약하다
 // 성장: 레벨마다 공격·체력 +5%, 강화는 15단계까지. '같은 조건' 대전에서는 레벨을 치지 않는다
 const lvUp=()=>G.fair?1:1+.05*(Math.min(SV.lvl,40)-1),xpNeed=l=>200+130*l,UPM=15,engUp=(v,a)=>1+Math.min(v,6)*a+Math.max(0,v-6)*.015,pw=k=>(1+SV.up[k]*{gun:.24,msl:.22,arm:.22}[k])*lvUp();
+// 기지 모드와 바다 모드는 작전 번호와 배치를 따로 갖고, 골드·레벨·전투기는 함께 쓴다
+const stg=()=>G.sea?SV.ss:SV.stage;
 const strong=s=>s===0&&!G.pvp;
 // 온라인에서 이 화면이 피해를 정하는 무기인가
 const mine=b=>!b.cos&&(!NET.guest||!!(b.owner&&b.owner.player));
-const msg=(t,c='#8dffcf',d=3.2)=>{if(G.msgs.length&&G.msgs.at(-1).t===t)G.msgs.pop();G.msgs.push({t,c,d});if(G.msgs.length>4)G.msgs.shift()};
+const msg=(t,c='#8dffcf',d=3.2)=>{t=seaT(t);if(G.msgs.length&&G.msgs.at(-1).t===t)G.msgs.pop();G.msgs.push({t,c,d});if(G.msgs.length>4)G.msgs.shift()};
 
-class Base{constructor(side){this.side=this.loc=side;this.w={f:4,b:60};this.c=BASEPOS[side];this.dir=this.c.dir;this.list=[];this.g=new THREE.Group;G.scene.add(this.g);[this.cv]=canvas(2048,2048);this.tex=new THREE.CanvasTexture(this.cv);this.tex.colorSpace=THREE.SRGBColorSpace;this.tex.anisotropy=8;this.tex.premultiplyAlpha=true;U['uDec'+this.loc].value=this.tex;
+class Base{constructor(side){this.side=this.loc=side;this.w={f:4,b:60};this.c={...BASEPOS[side]};this.dir=this.c.dir;this.list=[];this.g=new THREE.Group;G.scene.add(this.g);[this.cv]=canvas(2048,2048);this.tex=new THREE.CanvasTexture(this.cv);this.tex.colorSpace=THREE.SRGBColorSpace;this.tex.anisotropy=8;this.tex.premultiplyAlpha=true;U['uDec'+this.loc].value=this.tex;
     this.rt=new THREE.WebGLRenderTarget(2048,2048,{depthTexture:new THREE.DepthTexture(2048,2048,THREE.FloatType)});this.rt.depthTexture.minFilter=this.rt.depthTexture.magFilter=THREE.NearestFilter;U['uBS'+this.loc].value=this.rt.depthTexture;
     this.sc=new THREE.OrthographicCamera(-450,450,450,-450,300,1700);this.sc.layers.set(3)}
   wx(lx,lz,o=new V3){return o.set(this.c.x+lx*this.dir,PADH,this.c.z+lz*this.dir)}
   clear(){for(const b of this.list)this.g.remove(b.o);this.list=[];this.dirty=true}
-  add(t,gx,gz,l=1){const D=BDEF[t],o=makeBuilding(t);const b={isB:true,t,D,gx,gz,l,base:this,side:this.side,o,pos:this.wx(gx*CELL,gz*CELL),dead:false,cd:rnd(1,4),yaw:0,sm:0,r:D.r,h:D.h};o.position.copy(b.pos);o.rotation.y=this.dir>0?0:Math.PI;b.gp=b.pos.clone();b.pos.y+=D.h*.4;this.scale(b);b.hp=b.max;this.g.add(o);this.list.push(b);this.dirty=true;return b}
-  scale(b){const k=.94+b.l*.06;b.o.scale.set(k,.9+b.l*.1,k);b.max=b.D.hp*LMUL(b.l)*(this.side?G.ehp||1:1)}
+  add(t,gx,gz,l=1){const D=DEF(t),o=makeBuilding(t,this.side),cp=cellPos(gx,gz);const b={isB:true,t,D,gx,gz,l,base:this,side:this.side,o,pos:this.wx(...cp),dead:false,cd:rnd(1,4),yaw:0,sm:0,r:D.r,h:D.h};if(G.sea)b.pos.y=0;o.position.copy(b.pos);o.position.z-=this.g.position.z;o.rotation.y=this.dir>0?0:Math.PI;b.gp=b.pos.clone();b.pos.y+=D.h*.4;this.scale(b);b.hp=b.max;this.g.add(o);this.list.push(b);this.dirty=true;return b}
+  scale(b){const k=.94+b.l*.06;if(!G.sea)b.o.scale.set(k,.9+b.l*.1,k);b.max=b.D.hp*LMUL(b.l)*(this.side?G.ehp||1:1)}
   at(gx,gz){return this.list.find(b=>b.gx===gx&&b.gz===gz)}
   alive(t){return this.list.filter(b=>b.t===t&&!b.dead)}
   lv(t){let s=0;for(const b of this.list)if(b.t===t&&!b.dead)s+=b.l;return s}
   get hq(){return this.list.find(b=>b.t==='hq')}
-  kill(b){b.dead=true;b.hp=0;b.o.visible=false;if(!b.rub){b.rub=makeRubble(b);this.g.add(b.rub)}b.rub.visible=true;this.dirty=true}
-  revive(b,k=1){b.dead=false;b.hp=b.max*k;b.o.visible=true;if(b.rub)b.rub.visible=false;this.dirty=true}
+  kill(b){b.dead=true;b.hp=0;if(G.sea){b.snk=0;return}b.o.visible=false;if(!b.rub){b.rub=makeRubble(b);this.g.add(b.rub)}b.rub.visible=true;this.dirty=true}
+  revive(b,k=1){b.dead=false;b.hp=b.max*k;b.o.visible=true;if(b.o.sh){b.o.sh.rotation.set(0,0,0);b.o.sh.position.y=0;b.o.wk.material.uniforms.uA.value=1}if(b.rub)b.rub.visible=false;this.dirty=true}
   remove(b){this.g.remove(b.o);if(b.rub)this.g.remove(b.rub);this.list=this.list.filter(x=>x!==b);this.dirty=true}
-  refresh(){this.dirty=false;paintBase(this.cv,this);this.tex.needsUpdate=true;const c=this.sc;c.position.copy(U.uSunDir.value).multiplyScalar(1000).add(this.wx(0,0));c.lookAt(this.wx(0,0));c.updateMatrixWorld();c.matrixWorldInverse.copy(c.matrixWorld).invert();c.updateProjectionMatrix();U['uBSM'+this.loc].value.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);
-    const R=G.renderer,s=G.scene,e=s.environment,f=s.fog,sh=R.shadowMap.autoUpdate;R.shadowMap.autoUpdate=false;s.overrideMaterial=G.depthMat;s.fog=null;R.setRenderTarget(this.rt);R.clear();R.render(s,c);R.setRenderTarget(null);s.overrideMaterial=null;s.fog=f;s.environment=e;R.shadowMap.autoUpdate=sh}}
+  shCam(){const c=this.sc;c.position.copy(U.uSunDir.value).multiplyScalar(1000).add(this.wx(0,0));c.lookAt(this.wx(0,0));c.updateMatrixWorld();c.matrixWorldInverse.copy(c.matrixWorld).invert();c.updateProjectionMatrix();U['uBSM'+this.loc].value.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse)}
+  refresh(){this.dirty=false;if(!G.sea){paintBase(this.cv,this);this.tex.needsUpdate=true}this.shCam();const c=this.sc,wk=this.list.filter(b=>b.o.wk);for(const b of wk)b.o.wk.visible=false;
+    const R=G.renderer,s=G.scene,e=s.environment,f=s.fog,sh=R.shadowMap.autoUpdate;R.shadowMap.autoUpdate=false;s.overrideMaterial=G.depthMat;s.fog=null;R.setRenderTarget(this.rt);R.clear();R.render(s,c);R.setRenderTarget(null);s.overrideMaterial=null;s.fog=f;s.environment=e;R.shadowMap.autoUpdate=sh;for(const b of wk)b.o.wk.visible=true}}
 function makeRubble(b){const k=new Kit,r=mulberry(b.gx*31+b.gz*7+99);for(let i=0;i<34;i++){const a=r()*TAU,d=Math.sqrt(r())*b.r*.85,s=1+r()*4.5;k.add(new THREE.BoxGeometry(s,s*(.3+r()*.5),s*(.5+r())),Math.cos(a)*d,s*.12+Math.max(0,3-d*.2)*r(),Math.sin(a)*d,pick([0x35322f,0x4a4642,0x5d5850,0x26221f]),r()*.8,r()*3,r()*.8)}for(let i=0;i<5;i++)k.add(new THREE.BoxGeometry(.4,6+r()*7,.4),(r()-.5)*b.r,3,(r()-.5)*b.r,0x2c2320,r()-.5,0,r()-.5);const m=new THREE.Mesh(k.mesh(),matB);m.position.copy(b.gp);m.layers.enable(3);return m}
 
 // ---- 전투기 ----
@@ -66,7 +70,7 @@ function hurtB(b,d,by,raw){if(b.dead||!G.war)return;if(by&&by.player)G.hm=.25;if
 // 작전이 올라갈수록 격추·파괴 보상도 커진다
 const payUp=()=>G.pvp?1:1.25+G.stg*.05;
 const strongFoe=s=>s===1&&!G.pvp,SHR=175;
-function boomB(b){if(G.t-(G.nk??-99)<8){explode(b.gp.clone().setY(b.gp.y+6),1.2,true);return}explode(b.gp.clone().setY(b.gp.y+6),2.1,true);for(let i=0;i<3;i++)G.later.push({t:rnd(.15,.9),f:()=>explode(b.gp.clone().add(new V3(rnd(-14,14),rnd(3,12),rnd(-14,14))),rnd(.8,1.4),true)})}
+function boomB(b){if(G.sea&&!(G.t-(G.nk??-99)<8)){shipBoom(b);return}if(G.t-(G.nk??-99)<8){explode(b.gp.clone().setY(b.gp.y+6),1.2,true);return}explode(b.gp.clone().setY(b.gp.y+6),2.1,true);for(let i=0;i<3;i++)G.later.push({t:rnd(.15,.9),f:()=>explode(b.gp.clone().add(new V3(rnd(-14,14),rnd(3,12),rnd(-14,14))),rnd(.8,1.4),true)})}
 // 공을 세운 쪽에 보상: 사람이면 그 사람, AI 나 포대면 그 편 모두에게 조금씩
 function credit(by,side,g,x,t,stat){const w=by&&(by.boss||by);if(w&&w.hum){const u=payUp();if(t&&g)t=t.replace('+'+g,'+'+(g*u|0));g=g*u|0;x=x*u|0;if(w.pid===NET.me)got(g,x,t,stat);else NET.to(w.pid,['r',g,x,t||0,stat])}else{g=g*.3|0;if(side===0)earn(g,0);if(NET.on)for(const p of NET.mates(side))NET.to(p,['r',g,0,0,0])}}
 function tell(side,t,c,d){if(side===0)msg(t,c,d);if(NET.host&&NET.on)for(const p of NET.mates(side))NET.to(p,['t',t,c||0,d||0])}
@@ -86,18 +90,18 @@ const ZERO=new V3;
 function stepWeapons(dt){
   for(let i=G.bullets.length-1;i>=0;i--){const b=G.bullets[i];b.life-=dt;const p=b.p,v=b.v;let kill=b.life<=0;
     if(!kill&&!b.cos)for(const pl of G.planes){if(pl.side===b.side||pl.dead||pl.dying!==undefined||!(b.owner&&b.owner.player)&&(NET.guest?!pl.player:pl.hum&&pl.rem))continue;_a.copy(pl.pos).sub(p);const t=clamp(_a.dot(v)/v.lengthSq(),0,dt);_b.copy(v).multiplyScalar(t).sub(_a);if(_b.lengthSq()<pl.r*pl.r*(b.owner&&b.owner.player?1.5:.7)){hurtPlane(pl,b.dmg,b.owner);flashFuse(pl);kill=true;break}}
-    if(!kill){_a.copy(p);p.addScaledVector(v,dt);if(p.y<90||groundH(p.x,p.z)>p.y-30){const B=G.bases[b.side?0:1];if(Math.abs(p.x-B.c.x)<470&&Math.abs(p.z-B.c.z)<470)for(const q of B.list){if(q.dead)continue;const n=3;for(let s=1;s<=n&&!kill;s++){_b.copy(_a).lerp(p,s/n);if(Math.hypot(_b.x-q.gp.x,_b.z-q.gp.z)<q.r*.85&&_b.y<q.gp.y+q.h&&_b.y>q.gp.y-2){if(mine(b))hurtB(q,b.dmg,b.owner);puff({x:_b.x,y:_b.y,z:_b.z,s:1.5,ds:8,life:.5,a:.7,heat:1,c:[.3,.27,.22]});kill=true}}if(kill)break}
+    if(!kill){_a.copy(p);p.addScaledVector(v,dt);if(p.y<90||groundH(p.x,p.z)>p.y-30){const B=G.bases[b.side?0:1];if(Math.abs(p.x-B.c.x)<470&&Math.abs(p.z-B.c.z)<470)for(const q of B.list){if(q.dead)continue;const n=3;for(let s=1;s<=n&&!kill;s++){_b.copy(_a).lerp(p,s/n);if(inB(q,_b.x,_b.z,.85)&&_b.y<q.gp.y+q.h&&_b.y>q.gp.y-2){if(mine(b))hurtB(q,b.dmg,b.owner);puff({x:_b.x,y:_b.y,z:_b.z,s:1.5,ds:8,life:.5,a:.7,heat:1,c:[.3,.27,.22]});kill=true}}if(kill)break}
       if(!kill){const h=groundH(p.x,p.z);if(p.y<Math.max(0,h)){if(rnd()<.6)(h<0?puff({x:p.x,y:1,z:p.z,vy:16,s:1.2,ds:4,life:.6,a:.6,c:[.8,.86,.9],buo:-20}):puff({x:p.x,y:h+1,z:p.z,vy:6,s:1.4,ds:7,life:.8,a:.6,c:[.42,.36,.28]}));kill=true}}}}
     if(kill){G.bullets[i]=G.bullets.at(-1);G.bullets.pop()}}
   for(let i=G.missiles.length-1;i>=0;i--){const m=G.missiles[i];m.life-=dt;m.arm-=dt;m.speed=Math.min(m.vmax,m.speed+420*dt);const T=m.target;let boom=!!m.kill;
     if(T){if(T.dead||T.gone||T.dying!==undefined)m.target=null;else{const tp=_a.copy(T.pos);if(T.isP){const d=m.pos.distanceTo(T.pos);tp.addScaledVector(T.vel,d/m.speed*.85)}tp.sub(m.pos).normalize();const an=m.dir.angleTo(tp);if(an>1.9&&m.arm<-1)m.target=null;else m.dir.lerp(tp,Math.min(1,m.turn*dt/Math.max(an,.0001))).normalize()}}
     _b.copy(m.pos);m.pos.addScaledVector(m.dir,m.speed*dt);m.o.position.copy(m.pos);m.o.quaternion.setFromUnitVectors(_c.set(0,0,-1),m.dir);const l=m.tr.at(-1);if(!l||l.distanceToSquared(m.pos)>150){const n=m.pos.clone();n.t=0;m.tr.push(n)}
     if(m.arm<0&&!boom)for(const pl of G.planes){if(pl.side===m.side||pl.dead||pl.dying!==undefined||(m.cos?!pl.player:pl.hum&&pl.rem))continue;_a.copy(pl.pos).sub(_b);const L=m.speed*dt,t=clamp(_a.dot(m.dir),0,L);if(_a.addScaledVector(m.dir,-t).length()<m.rad+pl.r*.4){hurtPlane(pl,m.dmg,m.owner);boom=true;if(NET.on&&m.mid)NET.all(['mx',m.mid]);break}}
-    if(!boom&&m.pos.y<120){const B=G.bases[m.side?0:1];for(const q of B.list)if(!q.dead&&Math.hypot(m.pos.x-q.gp.x,m.pos.z-q.gp.z)<q.r&&m.pos.y<q.gp.y+q.h){if(mine(m))hurtB(q,m.gdmg,m.owner);boom=true;break}}
+    if(!boom&&m.pos.y<120){const B=G.bases[m.side?0:1];for(const q of B.list)if(!q.dead&&inB(q,m.pos.x,m.pos.z)&&m.pos.y<q.gp.y+q.h){if(mine(m))hurtB(q,m.gdmg,m.owner);boom=true;break}}
     const h=groundH(m.pos.x,m.pos.z),gr=m.pos.y<Math.max(0,h);if(gr&&h<0){splash(m.pos,1.2);boom=true}
     if(boom||gr||m.life<=0){if(m.life>0||boom)explode(m.pos,.75+m.big*.8,gr&&h>0);G.scene.remove(m.o);G.dtr.push(m.tr);G.missiles.splice(i,1)}}
-  for(let i=G.bombs.length-1;i>=0;i--){const b=G.bombs[i];b.v.y-=19*dt;b.p.addScaledVector(b.v,dt);b.o.position.copy(b.p);b.o.quaternion.setFromUnitVectors(_c.set(0,0,-1),_a.copy(b.v).normalize());let hit=b.p.y<surfH(b.p.x,b.p.z);const B=G.bases[b.side?0:1];if(!hit&&b.p.y<80)for(const q of B.list)if(!q.dead&&Math.hypot(b.p.x-q.gp.x,b.p.z-q.gp.z)<q.r*.8&&b.p.y<q.gp.y+q.h)hit=true;
-    if(hit&&b.nk){nukeBlast(b);G.scene.remove(b.o);G.bombs.splice(i,1);continue}if(hit){if(groundH(b.p.x,b.p.z)<0)splash(b.p,2.4);else explode(b.p,1.9,true);for(const q of B.list){const d=Math.hypot(b.p.x-q.gp.x,b.p.z-q.gp.z);if(d<85&&mine(b))hurtB(q,b.dmg*(1-sstep(24,85,d)*.85),b.owner)}G.scene.remove(b.o);G.bombs.splice(i,1)}}
+  for(let i=G.bombs.length-1;i>=0;i--){const b=G.bombs[i];b.v.y-=19*dt;b.p.addScaledVector(b.v,dt);b.o.position.copy(b.p);b.o.quaternion.setFromUnitVectors(_c.set(0,0,-1),_a.copy(b.v).normalize());let hit=b.p.y<surfH(b.p.x,b.p.z);const B=G.bases[b.side?0:1];if(!hit&&b.p.y<80)for(const q of B.list)if(!q.dead&&inB(q,b.p.x,b.p.z,.8)&&b.p.y<q.gp.y+q.h)hit=true;
+    if(hit&&b.nk){nukeBlast(b);G.scene.remove(b.o);G.bombs.splice(i,1);continue}if(hit){if(groundH(b.p.x,b.p.z)<0)splash(b.p,2.4);else explode(b.p,1.9,true);for(const q of B.list){const d=offB(q,b.p.x,b.p.z);if(d<85&&mine(b))hurtB(q,b.dmg*(1-sstep(24,85,d)*.85),b.owner)}G.scene.remove(b.o);G.bombs.splice(i,1)}}
   for(let i=G.flares.length-1;i>=0;i--){const f=G.flares[i];f.t-=dt;f.v.y-=20*dt;f.v.multiplyScalar(Math.exp(-.9*dt));f.p.addScaledVector(f.v,dt);puff({x:f.p.x,y:f.p.y,z:f.p.z,s:.8,ds:2.4,life:.9,a:.4,heat:.8,c:[.7,.7,.7]});puff({x:f.p.x,y:f.p.y,z:f.p.z,s:1.5,life:.06,a:1,add:4,c:[2.4,1.6,.8]});if(f.t<0)G.flares.splice(i,1)}
   for(const m of G.missiles)for(const q of m.tr)q.t+=dt;for(const m of G.missiles)while(m.tr.length&&m.tr[0].t>3.6)m.tr.shift();for(let i=G.dtr.length-1;i>=0;i--){const T=G.dtr[i];for(const q of T)q.t+=dt;while(T.length&&T[0].t>3.6)T.shift();if(!T.length)G.dtr.splice(i,1)}}
 
@@ -129,24 +133,24 @@ function aiGun(pl,T){pl.gf=G.t;pl.gt=T;aimDir(pl.pos,T.pos,T.vel||ZERO,1150,_c);
 function shootM(pl,T){const st=strong(pl.side),n=pl.skin==='ace'?2:1;for(let i=0;i<n;i++){_a.set((i?-1:1)*(rnd()<.5?1.6:-1.6),-1.2,-1).applyQuaternion(pl.q).add(pl.pos);fireMissile(_a,fwdOf(pl.h,pl.p,_f),pl.side,T,{owner:pl,v0:pl.speed+30,dmg:(st?60:26)*pl.dmg,gdmg:(st?120:115)*pl.dmg,turn:st?1.4:.95+G.diff*.03,life:7})}}
 
 // ---- 기지 자동 동작 ----
-function stepBases(dt){for(const B of G.bases){const radar=B.lv('radar'),E=G.planes.filter(q=>q.side!==B.side&&!q.dead&&q.dying===undefined&&!(q.god>0));const rep=B.lv('repair');
+function stepBases(dt){for(const B of G.bases){if(G.sea)moveFleet(B,dt);const radar=B.lv('radar'),E=G.planes.filter(q=>q.side!==B.side&&!q.dead&&q.dying===undefined&&!(q.god>0));const rep=B.lv('repair');
     for(const b of B.list){if(b.o.head&&!b.dead&&b.t==='radar')b.o.head.rotation.y+=dt*.9;
-      if(b.dead){if(rnd()<dt*5)smokeAt(b,1.2,9);continue}const hr=b.hp/b.max;if(hr<.6&&rnd()<dt*(hr<.3?9:4))smokeAt(b,hr<.3?1:.6,b.h*.8,hr<.35);
+      if(b.dead){if(rnd()<dt*5&&(!G.sea||b.snk<28))smokeAt(b,1.2,9);continue}const hr=b.hp/b.max;if(hr<.6&&rnd()<dt*(hr<.3?9:4))smokeAt(b,hr<.3?1:.6,b.h*.8,hr<.35);
       if(!G.war)continue;if(b.emp>0){b.emp-=dt;if(rnd()<dt*5)puff({x:b.gp.x+rnd(-6,6),y:b.gp.y+rnd(3,b.h),z:b.gp.z+rnd(-6,6),s:1,life:.15,a:1,add:3,c:[.5,1.4,2.6]});continue}if(b.t==='laser'){stepLaser(b,B,E,dt);continue}if(!NET.guest&&rep&&b.hp<b.max)b.hp=Math.min(b.max,b.hp+dt*rep*(b.t==='hq'?2.5:5));
       if(b.t!=='aaa'&&b.t!=='sam')continue;b.cd-=dt;const R=b.t==='aaa'?1350+b.l*120:2500+b.l*250+radar*350;let T=null,bd=R;for(const q of E){const d=q.pos.distanceTo(b.pos)*(q.role==='bomb'?.7:1);if(d<bd&&q.pos.y>surfH(q.pos.x,q.pos.z)+8){bd=d;T=q}}
       if(!T){b.o.head.rotation.y+=Math.sin(G.t*.3+b.gx)*dt*.2;continue}
       aimDir(b.pos,T.pos,T.vel,b.t==='aaa'?950:1400,_c);if(b.t==='sam'&&NET.guest)b.cd=1;const ya=Math.atan2(-_c.x,-_c.z)-b.o.rotation.y,dy=wrapA(ya-b.o.head.rotation.y);b.o.head.rotation.y+=clamp(dy,-2.6*dt,2.6*dt);if(Math.abs(dy)>.2||b.cd>0)continue;
-      if(b.t==='aaa'){b.bur=(b.bur||0)+1;b.cd=b.bur%16===0?rnd(1.1,2):.085;const s=!strong(B.side)?.03-G.diff*.0012:.02;_c.x+=rnd(-s,s);_c.y+=rnd(-s,s);_c.z+=rnd(-s,s);_a.copy(b.gp);_a.y+=6;fireBullet(_a.addScaledVector(_c,9),_c.normalize(),B.side,(!strong(B.side)?2.6*G.edmg:3.4)*LMUL(b.l),b,950,1.75);puff({x:_a.x,y:_a.y,z:_a.z,s:1.8,life:.05,a:1,add:3,c:[2.2,1.4,.6]})}
-      else{if(T.hum&&G.pmcd>0)continue;if(T.hum)G.pmcd=G.maxPm;b.cd=11-b.l*1.6;_a.copy(b.gp);_a.y+=9;_c.y+=.35;fireMissile(_a,_c.normalize(),B.side,T,{owner:b,v0:120,v:540,dmg:(!strong(B.side)?28*G.edmg:55)*LMUL(b.l),turn:!strong(B.side)?1.0+G.diff*.03:1.5,life:9});for(let i=0;i<8;i++)puff({x:_a.x+rnd(-2,2),y:_a.y-4,z:_a.z+rnd(-2,2),vx:rnd(-9,9),vz:rnd(-9,9),s:2,ds:8,life:2,a:.6,c:[.7,.69,.66]})}}
+      if(b.t==='aaa'){b.bur=(b.bur||0)+1;b.cd=b.bur%16===0?rnd(1.1,2):.085;const s=!strong(B.side)?.03-G.diff*.0012:.02;_c.x+=rnd(-s,s);_c.y+=rnd(-s,s);_c.z+=rnd(-s,s);_a.copy(b.gp);_a.y+=b.D.my||6;fireBullet(_a.addScaledVector(_c,9),_c.normalize(),B.side,(!strong(B.side)?2.6*G.edmg:3.4)*LMUL(b.l),b,950,1.75);puff({x:_a.x,y:_a.y,z:_a.z,s:1.8,life:.05,a:1,add:3,c:[2.2,1.4,.6]})}
+      else{if(T.hum&&G.pmcd>0)continue;if(T.hum)G.pmcd=G.maxPm;b.cd=11-b.l*1.6;_a.copy(b.gp);_a.y+=b.D.my||9;_c.y+=.35;fireMissile(_a,_c.normalize(),B.side,T,{owner:b,v0:120,v:540,dmg:(!strong(B.side)?28*G.edmg:55)*LMUL(b.l),turn:!strong(B.side)?1.0+G.diff*.03:1.5,life:9});for(let i=0;i<8;i++)puff({x:_a.x+rnd(-2,2),y:_a.y-4,z:_a.z+rnd(-2,2),vx:rnd(-9,9),vz:rnd(-9,9),s:2,ds:8,life:2,a:.6,c:[.7,.69,.66]})}}
     if(B.dirty&&!(G.t-G.nk<3.5))B.refresh()}}
 function smokeAt(b,s,h,fire){puff({x:b.gp.x+rnd(-.4,.4)*b.r,y:b.gp.y+h*.6,z:b.gp.z+rnd(-.4,.4)*b.r,vx:5,vy:rnd(7,13),vz:2,s:4*s,ds:8*s,life:rnd(3,6),a:.6,heat:fire||b.dead&&rnd()<.5?1.1:0,c:[.07,.065,.06],drag:.15})}
-function launch(B,skin,role){const off=G.planes.filter(p=>p.st==='off'&&p.side===B.side).length;const pl=addPlane(skin,B.side,B.wx(rnd(-5,5),430-off*45),B.dir>0?0:Math.PI,{role,speed:50});pl.pos.y=PADH+2.2;pl.st='off';pl.offT=5;pl.ph=rnd(TAU);if(!strong(B.side)){if(role!=='bomb'&&skin!=='ace'&&skin!=='drone'){pl.max=pl.hp=skin==='a10'?100:62;pl.agi=.74;pl.spd=Math.min(pl.spd,.97)}pl.max=pl.hp=pl.hp*G.ehp;pl.dmg=G.edmg;pl.agi*=.9+G.diff*.02}else if(role!=='bomb'){pl.max=pl.hp=80*lvUp();pl.dmg=lvUp();pl.agi=.82;pl.spd=Math.min(pl.spd,.97)}return pl}
+function launch(B,skin,role){const off=G.planes.filter(p=>p.st==='off'&&p.side===B.side).length;const pl=addPlane(skin,B.side,B.wx(rnd(-5,5),TK0()-10-off*45),B.dir>0?0:Math.PI,{role,speed:50});pl.pos.y=PADH+2.2;pl.st='off';pl.offT=5;pl.ph=rnd(TAU);if(!strong(B.side)){if(role!=='bomb'&&skin!=='ace'&&skin!=='drone'){pl.max=pl.hp=skin==='a10'?100:62;pl.agi=.74;pl.spd=Math.min(pl.spd,.97)}pl.max=pl.hp=pl.hp*G.ehp;pl.dmg=G.edmg;pl.agi*=.9+G.diff*.02}else if(role!=='bomb'){pl.max=pl.hp=80*lvUp();pl.dmg=lvUp();pl.agi=.82;pl.spd=Math.min(pl.spd,.97)}return pl}
 function stepWar(dt){G.wt+=dt;G.pmcd-=dt;const[A,E]=G.bases,n=G.stg;
   const inc=3+A.lv('refinery')*3;G.incF=(G.incF||0)+inc*dt;if(G.incF>=1){const k=G.incF|0;G.incF-=k;SV.gold+=k;G.stats.gold=(G.stats.gold||0)+k}
   if(NET.guest)return;stepEvents(dt);G.chasers=G.planes.filter(p=>p.side===1&&p.lastT&&p.lastT.hum).length;
-  if(G.pvp){for(const B of G.bases){const w=B.w,s=B.side;w.f-=dt;w.b-=dt;const hg=B.lv('hangar');if(w.f<0&&hg){w.f=14;const k=G.planes.filter(p=>p.side===s&&!p.hum&&p.role!=='bomb'&&!p.boss).length;if(k<Math.min(4,1+hg))launch(B,s?'enemy':'ally',rnd()<.4?'strike':'cap')}if(w.b<0&&hg){w.b=80;launch(B,'bomber','bomb');tell(s?0:1,'적 폭격기가 출격했습니다','#ff9c6b',4)}}
+  if(G.pvp){for(const B of G.bases){const w=B.w,s=B.side;w.f-=dt;w.b-=dt;const hg=B.lv('hangar')+(G.sea?1:0);if(w.f<0&&hg){w.f=14;const k=G.planes.filter(p=>p.side===s&&!p.hum&&p.role!=='bomb'&&!p.boss).length;if(k<Math.min(4,1+hg))launch(B,s?'enemy':'ally',rnd()<.4?'strike':'cap')}if(w.b<0&&hg){w.b=80;launch(B,'bomber','bomb');tell(s?0:1,'적 폭격기가 출격했습니다','#ff9c6b',4)}}
     if(G.wt>600&&!G.late){G.late=1;for(const s of[0,1])tell(s,'결전 시간. 건물이 받는 피해가 두 배가 됩니다','#ffb02e',6)}return}
-  G.spE-=dt;const eh=E.alive('hangar').length,ef=G.planes.filter(p=>p.side===1&&p.role!=='bomb').length;if(G.spE<0&&eh&&ef<G.maxE){G.spE=(17-G.diff*.4)/Math.sqrt(eh);const ace=n%4===0&&!G.ace&&G.wt>50;if(ace){G.ace=true;tell(0,'적 에이스 출현','#ffb02e',4)}const st=rnd()<.35;launch(E,ace?'ace':foeSkin(n,st),ace?'cap':st?'strike':'cap')}
+  G.spE-=dt;const eh=E.alive('hangar').length+(G.sea?1:0),ef=G.planes.filter(p=>p.side===1&&p.role!=='bomb').length;if(G.spE<0&&eh&&ef<G.maxE){G.spE=(17-G.diff*.4)/Math.sqrt(eh);const ace=n%4===0&&!G.ace&&G.wt>50;if(ace){G.ace=true;tell(0,'적 에이스 출현','#ffb02e',4)}const st=rnd()<.35;launch(E,ace?'ace':foeSkin(n,st),ace?'cap':st?'strike':'cap')}
   if(n%5===0&&!G.boss&&G.wt>35){G.boss=true;const f=addPlane('fort',1,E.wx(rnd(-900,900),-900).setY(900),E.dir>0?0:Math.PI,{role:'bomb',speed:150});f.ph=0;f.fort=true;f.dmg=G.edmg;f.max=f.hp=f.max*(.6+n*.05)*G.ehp;tell(0,'적 공중 요새 접근. 아군 기지에 닿기 전에 격추하세요','#ffb02e',7);snd.beep(330,.5,.1,'square')}
   if(n>=8&&n%5&&!G.nkb&&G.wt>60&&eh){G.nkb=1;const q=launch(E,'bomber','bomb');q.nk=1;tell(0,'적 폭격기가 핵폭탄을 싣고 출격했습니다. 기지에 닿기 전에 격추하세요','#ff5a48',8);for(let i=0;i<3;i++)setTimeout(()=>snd.beep(440,.3,.09,'square'),i*450)}
   G.spB-=dt;if(G.spB<0&&eh){G.spB=Math.max(55,95-n*4);const k=1+Math.min(3,n/3|0);for(let i=0;i<k;i++)launch(E,'bomber','bomb');tell(0,'적 폭격기가 아군 기지로 출격했습니다','#ff9c6b',4);snd.beep(520,.25,.08,'square')}
@@ -159,21 +163,21 @@ const warSkins=()=>G.pvp?['ally','enemy','bomber','drone']:['ally','enemy','bomb
 function enemyLayout(n){const r=mulberry(n*97+5),o=[['hq',3,3,1+Math.min(2,n/4|0)],['hangar',-2,1,1],['refinery',-3,4,1],['aaa',2,-2,1]];const used=new Set(o.map(a=>a[1]+','+a[2]));
   const q=['aaa','depot','radar','sam','refinery','hangar','aaa','sam','shield','aaa','repair','laser','aaa','hangar','refinery','sam','aaa','laser','sam','aaa'];const cnt=Math.min(q.length,1+Math.round(n*1.4));
   for(let i=0;i<cnt;i++){let gx,gz,t=0;do{gx=(r()*10|0)-5;gz=(r()*10|0)-5;if(gx>=0)gx+=2;if(gx>5)gx=5}while((used.has(gx+','+gz)||Math.hypot(gx,gz)>6.2||Math.abs(gx)<(gx>0?2:1))&&t++<300);used.add(gx+','+gz);o.push([q[i],gx,gz,1+Math.min(2,(n+r()*3)/5|0)])}return o}
-const okCell=(gx,gz)=>(gx<=-1||gx>=2)&&Math.hypot(gx,gz)<=6.4;
-const maxSlots=()=>[10,16,24][(G.bases[0].hq?.l||1)-1];
-function loadBases(n=SV.stage,lay){G.stg=n;G.ehp=.8+n*.06;G.edmg=.68+n*.03;G.diff=Math.min(12,n);if(G.pvp){G.ehp=1;G.edmg=.85;G.diff=4}G.bases.forEach(B=>{B.clear();B.w={f:4,b:60};while(B.g.children.length)B.g.remove(B.g.children[0])});const l=lay||[SV.b,enemyLayout(n)];for(const s of[0,1])for(const[t,x,z,v]of l[s])G.bases[s].add(t,x,z,v)}
+const okCell=(gx,gz)=>G.sea?gx!==0&&Math.abs(gx)<=3&&Math.abs(gz)<=1:(gx<=-1||gx>=2)&&Math.hypot(gx,gz)<=6.4;
+const slotsOf=B=>(G.sea?[6,10,15]:[10,16,24])[(B.hq?.l||1)-1],maxSlots=()=>slotsOf(G.bases[0]);
+function loadBases(n=stg(),lay){G.stg=n;G.ehp=.8+n*.06;G.edmg=.68+n*.03;G.diff=Math.min(12,n);if(G.pvp){G.ehp=1;G.edmg=.85;G.diff=4}G.bases.forEach(B=>{B.clear();B.c.z=B.dir*4600;B.g.position.z=0;B.w={f:4,b:60};while(B.g.children.length)B.g.remove(B.g.children[0])});const l=lay||(G.sea?[SV.fb,enemyFleet(n)]:[SV.b,enemyLayout(n)]);for(const s of[0,1])for(const[t,x,z,v]of l[s])G.bases[s].add(t,x,z,v)}
 // 상대 편이면 두 기지의 앞뒤를 바꾼다. 어느 화면에서든 0번이 내 기지다
 function setFlip(f){G.locs=G.locs||[...G.bases];G.flip=f?1:0;G.bases=f?[G.locs[1],G.locs[0]]:[...G.locs];G.bases.forEach((B,i)=>B.side=i)}
-const saveBase=()=>{if(G.noSave||NET.guest)return;SV.b=G.bases[0].list.map(b=>[b.t,b.gx,b.gz,b.l]);save()};
+const saveBase=()=>{if(G.noSave||NET.guest)return;SV[G.sea?'fb':'b']=G.bases[0].list.map(b=>[b.t,b.gx,b.gz,b.l]);save()};
 function clearSky(){for(const p of G.planes)removePlane(p);for(const m of[...G.missiles,...G.bombs])G.scene.remove(m.o);for(const i of G.items||[])G.scene.remove(i.o);G.planes=[];G.missiles=[];G.bombs=[];G.bullets=[];G.flares=[];G.dtr=[];G.later=[];G.items=[];G.beams=[];G.nks=[];G.nk=-99;G.nkp=null;G.nkw=false;G.nka=undefined;G.fl=0;G.nkr=false;G.player=null}
 function startWar(){clearSky();G.war=true;G.wt=0;G.stats={};G.ace=G.boss=false;G.nkb=0;G.late=0;G.pmcd=6;G.dead=0;G.respawn=0;G.over=null;G.msgs=[];G.stk=0;G.emp=0;G.skc=[0,0];G.tcd={};INP.tech=null;G.evT=40;const n=G.stg,hu=NET.on?NET.ids().length:1;G.maxE=Math.min(9,1+Math.floor(n*.5)+hu);G.maxChase=hu+Math.min(3,n/3|0);G.maxPm=Math.max(2.8,8-n*.45)/hu;G.spE=3;G.spB=50;G.spA=1.5;G.spR=60;for(const k of warSkins())jetParts(k);sortie();msg(G.pvp?'대전 개시. 상대 사령부를 먼저 파괴하세요':`작전 ${n} 개시. 적 사령부를 파괴하세요`,'#8dffcf',5)}
 function jetStats(k){const S=SKINS[k],u=SV.up,j=JX[k]||JX.f22;return{hp:S.hp*pw('arm'),spd:S.spd*engUp(u.eng,.035),agi:S.agi*engUp(u.eng,.03),gun:8.5*j[2]*pw('gun'),mdmg:68*pw('msl'),mg:170*pw('msl')}}
-function sortie(){const B=G.bases[0],k=SV.jet,s=jetStats(k);if(G.player)removePlane(G.player);G.planes=G.planes.filter(p=>!p.gone);const ln=NET.on?[0,13,-13,0][NET.me]:0;const pl=addPlane(k,0,B.wx(ln,440-(NET.on&&NET.me===3?45:0)),B.dir>0?0:Math.PI,{player:true,speed:0});pl.pos.y=PADH+2.1;pl.max=pl.hp=s.hp;pl.spd=s.spd;pl.agi=s.agi;pl.gun=s.gun;pl.mdmg=s.mdmg;pl.mg=s.mg;pl.name=SV.name||'나';G.player=pl;pl.st='off';pl.offT=5;pl.god=7;rearm(pl,true);G.aim={x:0,y:0};G.camq=null;G.tgt=null;G.lock=0;G.dead=0;G.mode='war'}
+function sortie(){const B=G.bases[0],k=SV.jet,s=jetStats(k);if(G.player)removePlane(G.player);G.planes=G.planes.filter(p=>!p.gone);const ln=NET.on?[0,13,-13,0][NET.me]:0;const pl=addPlane(k,0,B.wx(ln,TK0()-(NET.on&&NET.me===3?45:0)),B.dir>0?0:Math.PI,{player:true,speed:0});pl.pos.y=PADH+2.1;pl.max=pl.hp=s.hp;pl.spd=s.spd;pl.agi=s.agi;pl.gun=s.gun;pl.mdmg=s.mdmg;pl.mg=s.mg;pl.name=SV.name||'나';G.player=pl;pl.st='off';pl.offT=5;pl.god=7;rearm(pl,true);G.aim={x:0,y:0};G.camq=null;G.tgt=null;G.lock=0;G.dead=0;G.mode='war'}
 // 기체마다 다른 무장: 미사일, 폭탄, 기총 배율, 락온 배율
 const JX={f22:[14,4,1,1],kf21:[16,5,1,1],f15:[22,4,1,1],a10:[8,12,1.6,1],su57:[16,4,1.1,1],ef:[14,4,1.15,1.1],b2:[8,16,.8,1],f35:[12,8,1,1.35],x99:[20,8,1.25,1.2]};
 function caps(){const d=G.bases[0].lv('depot'),j=JX[SV.jet]||JX.f22;return{msl:j[0]+d*4,bomb:j[1]+d*2,sp:SPW[SV.sw].n+(d>2?1:0)}}
 function rearm(pl,full){const c=caps();pl.cm=c.msl;pl.cb=c.bomb;if(full){pl.msl=c.msl;pl.bomb=c.bomb;pl.sp=c.sp;pl.flare=4;pl.fuel=100}}
-function endWar(win,w2){if(G.over)return;if(NET.on&&NET.host)NET.all(['e',NET.abs(win?0:1)]);G.over={win,t:win?4.5:4};G.slow=.35;if(G.t-G.nk<6){G.over.t=8;G.slow=.9}if(!win)msg('사령부가 파괴되었습니다','#ff7a66',5);else msg(w2||'적 사령부 파괴 확인','#ffd866',5)}
+function endWar(win,w2){if(G.over)return;if(NET.on&&NET.host)NET.all(['e',NET.abs(win?0:1)]);G.over={win,t:win?4.5:4};G.slow=.35;if(G.t-G.nk<6){G.over.t=8;G.slow=.9}if(G.sea){const b=G.bases[win?1:0].hq;if(b){G.over={win,t:8.5,sh:b,ca:rnd(TAU),t0:G.t};G.slow=.75;if(G.player)G.player.god=20}}if(!win)msg('사령부가 파괴되었습니다','#ff7a66',5);else msg(w2||'적 사령부 파괴 확인','#ffd866',5)}
 
 // ---- 플레이어 ----
 const INP={x:0,y:0,stick:false,roll:0,gun:false,boost:false,thrU:0,thrD:0};
