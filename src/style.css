@@ -36,3 +36,4 @@ input:not([type]),#n-name,#n-code{font:inherit;color:inherit;background:#0a1a26;
 .touch #touchui button{line-height:1.15;word-break:keep-all}#t-s1,#t-s2{font-size:12px!important;border-color:rgba(255,216,102,.7)!important}
 @media(max-width:760px),(max-height:480px){#b-mis{display:none!important}}
 .jet.nuke{margin-top:8px;max-width:460px}.jet.nuke button{background:#8a5a12;border-color:#ffb02e}
+.ups .un{display:none}@media(max-width:700px){.ups i{display:none}.ups .un{display:block;white-space:nowrap}.ups>div{grid-template-columns:58px 1fr auto 84px}}

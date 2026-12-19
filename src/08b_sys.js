@@ -11,7 +11,7 @@ const SKL={
   drone:{name:'드론 호출',l:3,cd:60,c:1400,d:v=>`함께 싸우는 드론 ${v>2?3:2}대를 ${24+v*3}초 동안 부릅니다.`},
   shield:{name:'에너지 방어막',l:4,cd:50,c:2000,d:v=>`${(3.4+v*.6).toFixed(1)}초 동안 피해를 받지 않습니다.`},
   strike:{name:'공습 요청',l:5,cd:70,c:2800,d:v=>`조준한 적 건물에 폭탄 ${5+v}발을 떨어뜨립니다.`}};
-const skUp=v=>450*v;
+const skUp=v=>350*v;
 const RANKS=['훈련병','소위','중위','대위','소령','중령','대령','준장','소장','중장','대장'];
 const rank=l=>RANKS[Math.min(RANKS.length-1,l/2|0)];
 
@@ -21,7 +21,7 @@ function got(g,x,t,stat){if(stat)G.stats[stat]=(G.stats[stat]||0)+1;
   earn(g,x,t)}
 
 // ---- 임무 ----
-const MIS={air:['적 기체 %대 격추',[5,8,12],55],gnd:['적 건물 %개 파괴',[3,5,8],80],item:['보급품 %개 획득',[2,4],110],sp:['특수무장 %번 사용',[4,8],45],sk:['스킬 %번 사용',[4,7],45],win:['작전 %번 성공',[1,2],450],streak:['%연속 격추',[2,3,4],140],net:['친구와 %판 하기',[1,2],500]};
+const MIS={air:['적 기체 %대 격추',[5,8,12],55],gnd:['적 건물 %개 파괴',[3,5,8],80],item:['보급품 %개 획득',[2,4],110],sp:['특수무장 %번 사용',[4,8],45],sk:['스킬 %번 사용',[4,7],45],tk:['공중 기술 %번 사용',[5,10],35],win:['작전 %번 성공',[1,2],450],streak:['%연속 격추',[2,3,4],140],net:['친구와 %판 하기',[1,2],500]};
 const misText=m=>MIS[m.t][0].replace('%',m.n);
 function fillMissions(){SV.mis=(SV.mis||[]).filter(m=>m&&MIS[m.t]&&m.p<m.n);const ks=Object.keys(MIS);while(SV.mis.length<3){const t=pick(ks.filter(k=>!SV.mis.some(m=>m.t===k))),n=pick(MIS[t][1]);SV.mis.push({t,n,p:0,r:Math.round(MIS[t][2]*n*(1+SV.lvl*.06)/10)*10})}}
 function mprog(t,k=1,max){for(const m of SV.mis||[])if(m.t===t&&m.p<m.n){m.p=Math.min(m.n,max?Math.max(m.p,k):m.p+k);if(m.p>=m.n){earn(m.r,m.r*.3|0,`임무 완료: ${misText(m)} +${m.r}`);snd.ok()}}}
@@ -41,7 +41,7 @@ function takeItem(t){const pl=G.player;snd.beep(990,.1,.07);setTimeout(()=>snd.b
 function stepEvents(dt){G.evT-=dt;if(G.evT<0){G.evT=rnd(50,70);const a=rnd(TAU),p=new V3(Math.cos(a)*900,1100,Math.sin(a)*900);const ks=['gold','ammo','fix','od'];for(let i=0;i<3;i++)addItem(pick(ks),p.clone().add(new V3(i*180-180,i*30,i*60)));for(const s of[0,1])if(s===0||G.pvp)tell(s,'전장 가운데에 보급품이 떨어집니다','#ffd866',5);snd.beep(1050,.2,.06)}}
 
 // ---- 특수무장 ----
-const mul=()=>1+SV.up.msl*.15;
+const mul=()=>pw('msl');
 function beamHit(p,dir,len,side,fp,fb,dps,dt,own){let end=len;for(const s of[200,400,600,800,1000,1200,1400,1600])if(s<len){const x=p.x+dir.x*s,z=p.z+dir.z*s;if(p.y+dir.y*s<surfH(x,z)){end=s;break}}
   for(const q of G.planes){if(q.side===side||q.dead||q.dying!==undefined)continue;_a.copy(q.pos).sub(p);const t=_a.dot(dir);if(t<0||t>end)continue;if(_a.addScaledVector(dir,-t).length()<q.r*1.3+t*.006){hurtPlane(q,dps*dt*fp,own);flashFuse(q)}}
   for(const b of G.bases[side?0:1].list){if(b.dead)continue;_a.copy(b.pos).sub(p);const t=_a.dot(dir);if(t<0||t>end+60)continue;if(_a.addScaledVector(dir,-t).length()<b.r*.9){hurtB(b,dps*dt*fb,own);end=Math.min(end,t);puff({x:b.pos.x+rnd(-5,5),y:b.pos.y+rnd(-2,6),z:b.pos.z+rnd(-5,5),s:2.5,ds:9,life:.5,a:.8,heat:1.6,c:[.2,.17,.14]});break}}

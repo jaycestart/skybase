@@ -1,22 +1,23 @@
 // ===== 핵폭탄: 2만 골드에 한 발, 쓰면 없어진다 =====
-const NUKE={c:20000,max:5,R:300};
+const NUKE={c:20000,max:5,R:220};
+// 건물 하나가 받는 피해 비율. 가까우면 무너지고 멀면 조금만 다친다. 사령부는 한 발에 끝나지 않는다
+function nukeHurt(q,p,s){const d=Math.hypot(q.gp.x-p.x,q.gp.z-p.z),ai=strong(s?0:1);return(1-sstep(230,560,d))*(q.t==='hq'?ai?.25:G.pvp?.35:.5:ai?.5:1.2)}
 const nukes=()=>SV.nuke|0;
 // 쓴 즉시 저장한다. 대전에서는 빌려 온 저장(SV)이 아니라 진짜 저장에서 뺀다
 function useNuke(){SV.nuke=Math.max(0,nukes()-1);const r=G.realSV;if(r){r.nuke=Math.min(r.nuke|0,SV.nuke);try{localStorage.setItem(SAVE_KEY,JSON.stringify(r))}catch(e){}}else save()}
 // 지금 놓으면 어디에 떨어지나
 function nukeSpot(pl){const p=pl.pos.clone(),v=pl.vel.clone();for(let i=0;i<440;i++){v.y-=19*.05;p.addScaledVector(v,.05);if(p.y<=surfH(p.x,p.z))return p}return null}
 function nukeStep(pl){if(nukes()<1){G.nkr=false;INP.nk=false;return}const c=G.bases[1].c,near=p=>Math.hypot(p.x-c.x,p.z-c.z);
-  if((G.nkc=(G.nkc||0)+1)%5===0||INP.nk){const s=near(pl.pos)<5200&&nukeSpot(pl);G.nkr=!!s&&near(s)<NUKE.R+(G.nkr?90:0)}
+  if((G.nkc=(G.nkc||0)+1)%5===0||INP.nk){const s=near(pl.pos)<5200&&nukeSpot(pl);G.nkr=!!s&&near(s)<NUKE.R+(G.nkr?90:0);const q=G.bases[1].hq;G.nkd=s&&q?Math.round(nukeHurt(q,s,0)*100):0}
   if(!INP.nk)return;INP.nk=false;if(G.over)return;if(!G.nkr){msg('적 기지 쪽으로 날면서 투하 표시가 뜰 때 누르세요','#ff9c6b',2.4);snd.no();return}
   useNuke();G.nkr=false;mprog('sp');addNuke(_a.set(0,-3,0).applyQuaternion(pl.q).add(pl.pos),pl.vel,0,pl);G.shake=Math.max(G.shake,.4)}
 function addNuke(p,v,side,owner,cos){const o=missileMesh();o.scale.set(9,9,2.3);G.bombs.push({p:p.clone(),v:v.clone(),side,owner,o,dmg:0,cos,nk:true});if(NET.on&&!cos)NET.all(['o',NET.abs(side),...[p.x,p.y,p.z,v.x,v.y,v.z].map(n1),1]);
   msg(side?'적 핵폭탄 낙하 중':'핵폭탄 투하',side?'#ff5a48':'#ffd866',5);for(let i=0;i<6;i++)setTimeout(()=>snd.beep(side?740:560,.22,.08,'square'),i*420)}
 // 폭발: 건물과 AI 기체는 방장(혼자면 나), 내 기체는 내 화면이 정한다
-function nukeBlast(b){const p=b.p.clone(),s=b.side,by=b.owner;p.y=Math.max(p.y,0);G.nk=G.t;G.nkp=p;nukeFx(p);const me=G.player,hq=G.bases[1].hq;G.nka=undefined;G.nkw=s===0&&!G.pvp&&hq&&!hq.dead&&Math.hypot(hq.gp.x-p.x,hq.gp.z-p.z)<640;if(G.nkw&&me)me.god=Math.max(me.god||0,12);
+function nukeBlast(b){const p=b.p.clone(),s=b.side,by=b.owner;p.y=Math.max(p.y,0);G.nk=G.t;G.nkp=p;nukeFx(p);const me=G.player,hq=G.bases[1].hq;G.nka=undefined;G.nkw=s===0&&!G.pvp&&hq&&!hq.dead&&hq.hp<=hq.max*nukeHurt(hq,p,s);if(G.nkw&&me)me.god=Math.max(me.god||0,12);
   if(me&&me.side!==s&&!me.dead&&me.pos.distanceTo(p)<450)hurtPlane(me,me.max*(by&&by.hum?1.5:.75),by);if(NET.guest)return;
-  for(const q of[...G.planes])if(q.side!==s&&!q.hum&&!q.demo&&q.dying===undefined){const d=q.pos.distanceTo(p);if(d<950)G.later.push({t:d/300,f:()=>q.gone||q.dying!==undefined||hurtPlane(q,q.skin==='fort'?q.max*.6:1e5,by)})}
-  // 내가 쓰면 기지 전체가 무너진다. 적 AI 의 핵이나 대전의 사령부는 한 발에 끝나지 않는다
-  const ai=strong(s?0:1);for(const q of G.bases[s?0:1].list){if(q.dead)continue;const d=Math.hypot(q.gp.x-p.x,q.gp.z-p.z),hq=q.t==='hq',f=(1-sstep(640,900,d))*(hq?ai?.4:G.pvp?.6:1.2:ai?.7:1.2);if(f>0)G.later.push({t:hq?3.2:.3+d/260,f:()=>hurtB(q,q.max*f,by,true)})}}
+  for(const q of[...G.planes])if(q.side!==s&&!q.hum&&!q.demo&&q.dying===undefined){const d=q.pos.distanceTo(p);if(d<600)G.later.push({t:d/300,f:()=>q.gone||q.dying!==undefined||hurtPlane(q,q.skin==='fort'?q.max*.6:1e5,by)})}
+  for(const q of G.bases[s?0:1].list){if(q.dead)continue;const d=Math.hypot(q.gp.x-p.x,q.gp.z-p.z),hq=q.t==='hq',f=nukeHurt(q,p,s);if(f>0)G.later.push({t:hq?3.2:.3+d/260,f:()=>hurtB(q,q.max*f,by,true)})}}
 function nukeFx(p){FX.n=Math.min(FX.n,1500);const v=G.camera?p.distanceTo(G.camera.position):2000;G.fl=v<3500?.92:v<7000?.5:.25;G.nks=G.nks||[];G.nks.push({p:p.clone(),t:0});snd.nuke(v);G.later.push({t:Math.min(6,v/420),f:()=>{G.shake=Math.max(G.shake,v<3000?1.5:.6)}});
   const D=.3,P=(x,y,z,o)=>puff({x:p.x+x,y:p.y+y,z:p.z+z,drag:D,...o});
   puff({x:p.x,y:p.y+40,z:p.z,s:130,ds:420,life:.9,a:1,add:6,c:[3,2.4,1.7],drag:0});
@@ -39,4 +40,4 @@ function nukeSpotCam(p,c){let best=1e9,ba=0;const a0=Math.atan2(c.position.x-p.x
 function nukeCam(c,dt){const p=G.nkp;if(G.nka===undefined)G.nka=nukeSpotCam(p,c);const a=G.nka+(G.t-G.nk)*.012,R=1300;c.position.set(p.x+Math.sin(a)*R,G.nkh,p.z+Math.cos(a)*R);c.position.y=Math.max(c.position.y,surfH(c.position.x,c.position.z)+30);c.up.set(0,1,0);c.lookAt(p.x,p.y+lerp(140,255,sstep(0,6,G.t-G.nk)),p.z)}
 function hudNuke(x,W,H,k,F,T,pl){const t=document.body.classList.contains('touch');
   for(const b of G.bombs)if(b.nk){const p=proj(b.p);if(p.b)continue;const c=b.side?RD:YL,s=13*k,h=Math.max(0,b.p.y-surfH(b.p.x,b.p.z)),vy=-b.v.y,tt=(-vy+Math.sqrt(vy*vy+38*h))/19;x.strokeStyle=c;x.beginPath();x.moveTo(p.x-s,p.y-s*.8);x.lineTo(p.x+s,p.y-s*.8);x.lineTo(p.x,p.y+s);x.closePath();x.stroke();F(15,1);T(`핵폭탄 ${tt.toFixed(1)}초`,p.x,p.y+s+13*k,c)}
-  if(G.nkr&&nukes()>0&&pl.st!=='off'){F(20,1);T(t?'핵 버튼: 핵폭탄 투하':'N: 핵폭탄 투하',W/2,H*.40,(G.t*4%1)<.65?YL:'#ff9c4b')}}
+  if(G.nkr&&nukes()>0&&pl.st!=='off'){F(20,1);T(`${t?'핵 버튼':'N'}: 핵폭탄 투하 (사령부 -${G.nkd}%)`,W/2,H*.40,(G.t*4%1)<.65?YL:'#ff9c4b')}}

@@ -1,6 +1,6 @@
 // ===== 친구와 하기. 방장 화면이 글을 옮기고 AI·건물·승패를 정한다 =====
 // 내 기체와 내 무기는 내 화면이 정한다. 사람에게 날아가는 미사일은 맞는 사람 화면이 정한다(회피가 보이는 대로 되게).
-const NVER=2,SKK=Object.keys(SKINS),BTK=Object.keys(BDEF),LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const NVER=3,SKK=Object.keys(SKINS),BTK=Object.keys(BDEF),LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const fin=(v,a=-1e5,b=1e5)=>{v=+v;return Number.isFinite(v)?clamp(v,a,b):0};
 const NET={on:false,host:false,me:0,code:null,key:null,ws:null,st:'off',pl:{},cfg:{m:'coop',f:1},tm:{},acc:new Map,dead:new Set,rtt:{},mc:0,
@@ -38,7 +38,7 @@ const NET={on:false,host:false,me:0,code:null,key:null,ws:null,st:'off',pl:{},cf
   glide(pl,dt){const n=pl.net;if(!n)return;n.t+=dt;const k=1-Math.exp(-dt*9);fwdOf(n.h,n.p,_f);n.pos.addScaledVector(_f,n.sp*dt);const cb=Math.cos(n.b),sb=Math.sin(n.b),cp=Math.cos(n.p),cc=(cp<0?-1:1)*Math.max(.22,Math.abs(cp));if(n.t<.5){n.h-=(n.rx*cb-n.ru*sb)*dt/cc;n.p+=(n.rx*sb+n.ru*cb)*dt}
     if(pl.pos.distanceToSquared(n.pos)>160000){pl.pos.copy(n.pos);pl.h=n.h;pl.p=n.p;pl.b=n.b}pl.h+=wrapA(n.h-pl.h)*k;pl.p+=wrapA(n.p-pl.p)*k;pl.b+=wrapA(n.b-pl.b)*k;pl.rx=n.rx;pl.ru=n.ru;pl.speed=n.sp;pl.ab+=((n.fl&1)-pl.ab)*Math.min(1,dt*4);
     pl.pos.lerp(_a.copy(n.pos).addScaledVector(_f,-n.sp*dt),1-Math.exp(-dt*6));pl.lean+=(-clamp(n.rx/(1.08*pl.agi),-1,1)*(S_B2(pl)?.6:1.2)-pl.lean)*Math.min(1,dt*4.2)},
-  remote(pl,dt){const n=pl.net;if(!n)return;if(n.t>(pl.hum?3:1.6)){removePlane(pl);return}pl.gcd-=dt;const st=n.fl;pl.shd=st&4?.6:Math.min(pl.shd||0,0);
+  remote(pl,dt){const n=pl.net;if(!n)return;if(n.t>(pl.hum?3:1.6)){removePlane(pl);return}pl.gcd-=dt;const st=n.fl;techSeen(pl,st);pl.shd=st&4?.6:Math.min(pl.shd||0,0);
     if(st&2&&pl.gcd<0){if(pl.hum){pl.gcd=.06;fwdOf(pl.h,pl.p,_c);const T=this.ref(n.tg);if(T&&T.pos.distanceTo(pl.pos)<1500){aimDir(pl.pos,T.pos,T.vel||ZERO,1150,_a);if(_a.angleTo(_c)<.07)_c.copy(_a)}_b.set(1.4,.5,-5).applyQuaternion(pl.q).add(pl.pos);fireBullet(_b,_c,pl.side,0,pl);G.bullets.at(-1).cos=true;if(G.player&&pl.pos.distanceTo(G.player.pos)<500)snd.gun()}
       else{pl.gcd=.1;const T=this.ref(n.tg);if(T)aiGun(pl,T)}}
     if(st&32){fwdOf(pl.h,pl.p,_c);const T=this.ref(n.tg);let e=1700;if(T&&T.pos.distanceTo(pl.pos)<1800){_a.copy(T.pos).sub(pl.pos);const d=_a.length();_a.divideScalar(d);if(_a.angleTo(_c)<.16){_c.copy(_a);e=d}}pl.beam={a:pl.pos.clone().addScaledVector(_c,9),b:pl.pos.clone().addScaledVector(_c,e)}}else pl.beam=null},
@@ -50,8 +50,8 @@ const NET={on:false,host:false,me:0,code:null,key:null,ws:null,st:'off',pl:{},cf
   // ---- 매 순간 보내기 ----
   tick(dt){if(this.st!=='in'){if(this.st==='off')return}this.pt=(this.pt||0)-dt;if(this.pt<0){this.pt=2;this.all(['p',performance.now()|0])}if(!this.on)return;
     this.ht=(this.ht||0)-dt;if(this.ht<0){this.ht=.09;for(const a of this.acc.values()){const i=a.m.length-1;a.m[i]=n1(a.m[i]);this.to(a.to,a.m)}this.acc.clear()}
-    const full=this.ws&&this.ws.bufferedAmount>40000;this.ut=(this.ut||0)-dt;if(this.ut<0&&!full){const p=G.player;if(p&&!p.dead){this.ut=.075;const fl=(p.ctl.boost&&p.ab>.3?1:0)|(G.t-(p.gf??-9)<.12?2:0)|(p.shd>0?4:0)|(p.st==='off'?8:0)|(p.lz>0?32:0);this.all(['u',SKK.indexOf(p.skin),...this.pack(p),fl,Math.round(p.hp/p.max*100),this.tref(G.tgt)])}else{this.ut=.5;this.all(['u',-1])}}
-    if(!this.host)return;this.at=(this.at||0)-dt;if(this.at<0&&!full){this.at=.1;const l=G.planes.filter(p=>!p.hum&&p.dying===undefined&&!p.gone&&!p.demo).map(p=>[p.nid,SKK.indexOf(p.skin),this.abs(p.side),...this.pack(p),(p.ctl.boost?1:0)|(G.t-(p.gf??-9)<.22?2:0)|(p.god>0?4:0)|(p.st==='off'?8:0)|(p.nk?16:0),Math.round(p.hp/p.max*100),G.t-(p.gf??-9)<.22?this.tref(p.gt):-1]);for(let i=0;i<l.length;i+=12)this.all(['a',l.slice(i,i+12)])}
+    const full=this.ws&&this.ws.bufferedAmount>40000;this.ut=(this.ut||0)-dt;if(this.ut<0&&!full){const p=G.player;if(p&&!p.dead){this.ut=.075;const fl=(p.ctl.boost&&p.ab>.3?1:0)|(G.t-(p.gf??-9)<.12?2:0)|(p.shd>0?4:0)|(p.st==='off'?8:0)|(p.lz>0?32:0)|techBits(p);this.all(['u',SKK.indexOf(p.skin),...this.pack(p),fl,Math.round(p.hp/p.max*100),this.tref(G.tgt)])}else{this.ut=.5;this.all(['u',-1])}}
+    if(!this.host)return;this.at=(this.at||0)-dt;if(this.at<0&&!full){this.at=.1;const l=G.planes.filter(p=>!p.hum&&p.dying===undefined&&!p.gone&&!p.demo).map(p=>[p.nid,SKK.indexOf(p.skin),this.abs(p.side),...this.pack(p),(p.ctl.boost?1:0)|(G.t-(p.gf??-9)<.22?2:0)|(p.god>0?4:0)|(p.st==='off'?8:0)|(p.nk?16:0)|techBits(p),Math.round(p.hp/p.max*100),G.t-(p.gf??-9)<.22?this.tref(p.gt):-1]);for(let i=0;i<l.length;i+=12)this.all(['a',l.slice(i,i+12)])}
     this.bt=(this.bt||0)-dt;if(this.bt<0){this.bt=.35;const s=G.locs.map(B=>B.list.map(b=>b.t+b.gx+','+b.gz+b.l).join()).join('|');if(s!==this.sig){this.sig=s;for(const i of[0,1])this.all(['B',i,layOf(G.locs[i])])}this.all(['b',Math.round(G.wt*10)/10,...G.locs.map(B=>B.list.map(b=>b.dead?-1:Math.max(1,Math.round(b.hp/b.max*200))))])}},
   // ---- 시작 ----
   go(to){const d={m:this.cfg.m,f:this.cfg.f,n:G.stg,eh:n3(G.ehp),tm:this.tm,w:n1(G.wt||0),b:G.locs.map(layOf)};this.send(to,['go',d])},
@@ -62,11 +62,11 @@ const layOf=B=>B.list.map(b=>[BTK.indexOf(b.t),b.gx,b.gz,b.l]);
 // 같은 조건 대전의 기본 기지
 const FAIR=[['hq',3,3,2],['hangar',3,0,2],['hangar',-3,1,1],['refinery',-2,4,2],['aaa',-2,-3,2],['aaa',3,-4,2],['sam',-4,-2,1],['sam',4,-2,1],['radar',5,1,1],['depot',-2,-1,1],['repair',-4,3,1],['shield',2,2,1]];
 function checkLay(l){const o=[],u=new Set;for(const a of Array.isArray(l)?l.slice(0,40):[]){const t=typeof a?.[0]==='string'?a[0]:BTK[a?.[0]|0],x=a?.[1]|0,z=a?.[2]|0,k=x+','+z;if(!BDEF[t]||u.has(k)||Math.abs(x)>7||Math.abs(z)>7)continue;u.add(k);o.push([t,x,z,clamp(a[3]|0,1,3)])}if(!o.some(a=>a[0]==='hq'))o.unshift(['hq',3,3,1]);return o}
-function beginNet(d,lay){clearSky();NET.on=true;NET.tm=d.tm||{};NET.dead.clear();NET.acc.clear();G.pvp=d.m==='pvp';G.paused=false;G.over=null;G.slow=1;setFlip(G.pvp?(NET.tm[NET.me]||0):0);
+function beginNet(d,lay){clearSky();NET.on=true;NET.tm=d.tm||{};NET.dead.clear();NET.acc.clear();G.pvp=d.m==='pvp';G.fair=G.pvp&&!!d.f;G.paused=false;G.over=null;G.slow=1;setFlip(G.pvp?(NET.tm[NET.me]||0):0);
   if(G.pvp){G.realSV=SV;G.noSave=true;SV={...SV,gold:1000};if(d.f)Object.assign(SV,{up:{eng:3,arm:3,gun:3,msl:3},own:JETS.map(j=>j[0]),ownSw:Object.keys(SPW),skl:Object.fromEntries(Object.keys(SKL).map(k=>[k,3])),nuke:0})}
   const k=presetOf(d.n);if(G.pk!==k){G.pk=k;G.P=applyPreset(k);bakeTerrainLight();updateEnv()}
   const l=lay&&(G.flip?[lay[1],lay[0]]:lay).map(checkLay);loadBases(d.n,l);if(d.eh)G.ehp=d.eh;UI.sel=UI.place=null;UI.show('touchui');snd.init();snd.setVol(SV.set.vol);startWar();if(d.w)G.wt=d.w;lockPtr()}
-function endNet(){if(!NET.on)return;NET.on=false;NET.acc.clear();G.war=false;G.over=null;G.slow=1;G.paused=false;if(G.realSV){const r=G.realSV,c=SV;r.xp=c.xp;r.lvl=c.lvl;r.mis=c.mis;r.set=c.set;if(r.own.includes(c.jet))r.jet=c.jet;SV=r;G.realSV=null;G.noSave=false}G.pvp=false;setFlip(0);save()}
+function endNet(){if(!NET.on)return;NET.on=false;NET.acc.clear();G.war=false;G.over=null;G.slow=1;G.paused=false;if(G.realSV){const r=G.realSV,c=SV;r.xp=c.xp;r.lvl=c.lvl;r.mis=c.mis;r.set=c.set;if(r.own.includes(c.jet))r.jet=c.jet;SV=r;G.realSV=null;G.noSave=false}G.pvp=G.fair=false;setFlip(0);save()}
 // ---- 받은 글 처리 ----
 const H={
   me(m,f){if(!NET.host||!m[1])return;const c=m[1];NET.pl[f]={name:String(c.name||'친구').slice(0,8),lvl:fin(c.lvl,1,999)|0,jet:SKINS[c.jet]?c.jet:'f22',b:checkLay(c.b).map(a=>[BTK.indexOf(a[0]),a[1],a[2],a[3]])};if(NET.tm[f]===undefined){const n=[0,0];for(const i of NET.ids())if(i!==f)n[NET.tm[i]||0]++;NET.tm[f]=n[1]<n[0]?1:0}snd.ok();if(NET.on){NET.sig='';NET.go(f);if(!NET.plane(f))msg(`${NET.pl[f].name} 합류`,'#7fd0ff')}NET.lobby()},
