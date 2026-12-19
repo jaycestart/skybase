@@ -1,6 +1,6 @@
 // ===== 친구와 하기. 방장 화면이 글을 옮기고 AI·건물·승패를 정한다 =====
 // 내 기체와 내 무기는 내 화면이 정한다. 사람에게 날아가는 미사일은 맞는 사람 화면이 정한다(회피가 보이는 대로 되게).
-const NVER=1,SKK=Object.keys(SKINS),BTK=Object.keys(BDEF),LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const NVER=2,SKK=Object.keys(SKINS),BTK=Object.keys(BDEF),LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const fin=(v,a=-1e5,b=1e5)=>{v=+v;return Number.isFinite(v)?clamp(v,a,b):0};
 const NET={on:false,host:false,me:0,code:null,key:null,ws:null,st:'off',pl:{},cfg:{m:'coop',f:1},tm:{},acc:new Map,dead:new Set,rtt:{},mc:0,
@@ -44,14 +44,14 @@ const NET={on:false,host:false,me:0,code:null,key:null,ws:null,st:'off',pl:{},cf
     if(st&32){fwdOf(pl.h,pl.p,_c);const T=this.ref(n.tg);let e=1700;if(T&&T.pos.distanceTo(pl.pos)<1800){_a.copy(T.pos).sub(pl.pos);const d=_a.length();_a.divideScalar(d);if(_a.angleTo(_c)<.16){_c.copy(_a);e=d}}pl.beam={a:pl.pos.clone().addScaledVector(_c,9),b:pl.pos.clone().addScaledVector(_c,e)}}else pl.beam=null},
   ref(t){if(t==null||t<0)return null;if(Array.isArray(t)){const B=G.bases[(t[0]&1)^(G.flip||0)],b=B.at(t[1],t[2]);return b&&!b.dead?b:null}if(t<10)return this.plane(t);return G.planes.find(p=>p.nid===t&&!p.dead&&p.dying===undefined)||null},
   tref(T){return!T||T.gone||T.dead?-1:T.isB?[this.abs(T.side),T.gx,T.gz]:T.nid},
-  feed(pl,a,i,lag){const n=pl.net=pl.net||{pos:new V3};[n.h,n.p,n.b]=[fin(a[i+3]),fin(a[i+4]),fin(a[i+5])];n.sp=fin(a[i+6],0,600);n.rx=fin(a[i+7],-4,4);n.ru=fin(a[i+8],-4,4);n.fl=a[i+9]|0;n.t=0;n.pos.set(fin(a[i]),fin(a[i+1]),fin(a[i+2])).addScaledVector(fwdOf(n.h,n.p,_f),n.sp*lag);pl.st=n.fl&8?'off':'fly';pl.offT=0},
+  feed(pl,a,i,lag){const n=pl.net=pl.net||{pos:new V3};[n.h,n.p,n.b]=[fin(a[i+3]),fin(a[i+4]),fin(a[i+5])];n.sp=fin(a[i+6],0,600);n.rx=fin(a[i+7],-4,4);n.ru=fin(a[i+8],-4,4);n.fl=a[i+9]|0;n.t=0;n.pos.set(fin(a[i]),fin(a[i+1]),fin(a[i+2])).addScaledVector(fwdOf(n.h,n.p,_f),n.sp*lag);pl.st=n.fl&8?'off':'fly';pl.nk=n.fl&16?1:0;pl.offT=0},
   pack(p){return[n1(p.pos.x),n1(p.pos.y),n1(p.pos.z),n3(wrapA(p.h)),n3(wrapA(p.p)),n3(wrapA(p.b)),Math.round(p.speed),n3(p.rx),n3(p.ru)]},
   lag(p){return Math.min(.22,(this.rtt[p]||.12)/2)},
   // ---- 매 순간 보내기 ----
   tick(dt){if(this.st!=='in'){if(this.st==='off')return}this.pt=(this.pt||0)-dt;if(this.pt<0){this.pt=2;this.all(['p',performance.now()|0])}if(!this.on)return;
     this.ht=(this.ht||0)-dt;if(this.ht<0){this.ht=.09;for(const a of this.acc.values()){const i=a.m.length-1;a.m[i]=n1(a.m[i]);this.to(a.to,a.m)}this.acc.clear()}
     const full=this.ws&&this.ws.bufferedAmount>40000;this.ut=(this.ut||0)-dt;if(this.ut<0&&!full){const p=G.player;if(p&&!p.dead){this.ut=.075;const fl=(p.ctl.boost&&p.ab>.3?1:0)|(G.t-(p.gf??-9)<.12?2:0)|(p.shd>0?4:0)|(p.st==='off'?8:0)|(p.lz>0?32:0);this.all(['u',SKK.indexOf(p.skin),...this.pack(p),fl,Math.round(p.hp/p.max*100),this.tref(G.tgt)])}else{this.ut=.5;this.all(['u',-1])}}
-    if(!this.host)return;this.at=(this.at||0)-dt;if(this.at<0&&!full){this.at=.1;const l=G.planes.filter(p=>!p.hum&&p.dying===undefined&&!p.gone&&!p.demo).map(p=>[p.nid,SKK.indexOf(p.skin),this.abs(p.side),...this.pack(p),(p.ctl.boost?1:0)|(G.t-(p.gf??-9)<.22?2:0)|(p.god>0?4:0)|(p.st==='off'?8:0),Math.round(p.hp/p.max*100),G.t-(p.gf??-9)<.22?this.tref(p.gt):-1]);for(let i=0;i<l.length;i+=12)this.all(['a',l.slice(i,i+12)])}
+    if(!this.host)return;this.at=(this.at||0)-dt;if(this.at<0&&!full){this.at=.1;const l=G.planes.filter(p=>!p.hum&&p.dying===undefined&&!p.gone&&!p.demo).map(p=>[p.nid,SKK.indexOf(p.skin),this.abs(p.side),...this.pack(p),(p.ctl.boost?1:0)|(G.t-(p.gf??-9)<.22?2:0)|(p.god>0?4:0)|(p.st==='off'?8:0)|(p.nk?16:0),Math.round(p.hp/p.max*100),G.t-(p.gf??-9)<.22?this.tref(p.gt):-1]);for(let i=0;i<l.length;i+=12)this.all(['a',l.slice(i,i+12)])}
     this.bt=(this.bt||0)-dt;if(this.bt<0){this.bt=.35;const s=G.locs.map(B=>B.list.map(b=>b.t+b.gx+','+b.gz+b.l).join()).join('|');if(s!==this.sig){this.sig=s;for(const i of[0,1])this.all(['B',i,layOf(G.locs[i])])}this.all(['b',Math.round(G.wt*10)/10,...G.locs.map(B=>B.list.map(b=>b.dead?-1:Math.max(1,Math.round(b.hp/b.max*200))))])}},
   // ---- 시작 ----
   go(to){const d={m:this.cfg.m,f:this.cfg.f,n:G.stg,eh:n3(G.ehp),tm:this.tm,w:n1(G.wt||0),b:G.locs.map(layOf)};this.send(to,['go',d])},
@@ -63,7 +63,7 @@ const layOf=B=>B.list.map(b=>[BTK.indexOf(b.t),b.gx,b.gz,b.l]);
 const FAIR=[['hq',3,3,2],['hangar',3,0,2],['hangar',-3,1,1],['refinery',-2,4,2],['aaa',-2,-3,2],['aaa',3,-4,2],['sam',-4,-2,1],['sam',4,-2,1],['radar',5,1,1],['depot',-2,-1,1],['repair',-4,3,1],['shield',2,2,1]];
 function checkLay(l){const o=[],u=new Set;for(const a of Array.isArray(l)?l.slice(0,40):[]){const t=typeof a?.[0]==='string'?a[0]:BTK[a?.[0]|0],x=a?.[1]|0,z=a?.[2]|0,k=x+','+z;if(!BDEF[t]||u.has(k)||Math.abs(x)>7||Math.abs(z)>7)continue;u.add(k);o.push([t,x,z,clamp(a[3]|0,1,3)])}if(!o.some(a=>a[0]==='hq'))o.unshift(['hq',3,3,1]);return o}
 function beginNet(d,lay){clearSky();NET.on=true;NET.tm=d.tm||{};NET.dead.clear();NET.acc.clear();G.pvp=d.m==='pvp';G.paused=false;G.over=null;G.slow=1;setFlip(G.pvp?(NET.tm[NET.me]||0):0);
-  if(G.pvp){G.realSV=SV;G.noSave=true;SV={...SV,gold:1000};if(d.f)Object.assign(SV,{up:{eng:3,arm:3,gun:3,msl:3},own:JETS.map(j=>j[0]),ownSw:Object.keys(SPW),skl:Object.fromEntries(Object.keys(SKL).map(k=>[k,3]))})}
+  if(G.pvp){G.realSV=SV;G.noSave=true;SV={...SV,gold:1000};if(d.f)Object.assign(SV,{up:{eng:3,arm:3,gun:3,msl:3},own:JETS.map(j=>j[0]),ownSw:Object.keys(SPW),skl:Object.fromEntries(Object.keys(SKL).map(k=>[k,3])),nuke:0})}
   const k=presetOf(d.n);if(G.pk!==k){G.pk=k;G.P=applyPreset(k);bakeTerrainLight();updateEnv()}
   const l=lay&&(G.flip?[lay[1],lay[0]]:lay).map(checkLay);loadBases(d.n,l);if(d.eh)G.ehp=d.eh;UI.sel=UI.place=null;UI.show('touchui');snd.init();snd.setVol(SV.set.vol);startWar();if(d.w)G.wt=d.w;lockPtr()}
 function endNet(){if(!NET.on)return;NET.on=false;NET.acc.clear();G.war=false;G.over=null;G.slow=1;G.paused=false;if(G.realSV){const r=G.realSV,c=SV;r.xp=c.xp;r.lvl=c.lvl;r.mis=c.mis;r.set=c.set;if(r.own.includes(c.jet))r.jet=c.jet;SV=r;G.realSV=null;G.noSave=false}G.pvp=false;setFlip(0);save()}
@@ -86,7 +86,7 @@ const H={
   m(m,f){if(!NET.on)return;const o=m[2]<0?null:m[2]<10?NET.who(m[2]):G.planes.find(p=>p.nid===m[2])||null,s=(m[3]&1)^G.flip,v=m.slice(4,10).map(x=>fin(x));if(!v[3]&&!v[4]&&!v[5])return;const q=fireMissile(new V3(v[0],v[1],v[2]),new V3(v[3],v[4],v[5]),s,NET.ref(m[10]),{owner:o,v0:fin(m[11],0,900),v:fin(m[12],50,900),turn:fin(m[13],0,5),dmg:fin(m[14],0,400),life:fin(m[15],0,20),rad:fin(m[16],0,40),big:fin(m[17],0,3),cos:true,mid:m[1]});q.pos.addScaledVector(q.dir,q.speed*NET.lag(f))},
   mx(m){for(const q of G.missiles)if(q.mid===m[1])q.kill=true},mf(m){for(const q of G.missiles)if(q.mid===m[1])q.target=null},
   f(m){const p=G.planes.find(q=>q.nid===m[1]);if(p&&p.rem)dropFlares(p,true)},
-  o(m){if(!NET.on)return;const v=m.slice(2,8).map(x=>fin(x));addBomb(new V3(v[0],v[1],v[2]),new V3(v[3],v[4],v[5]),(m[1]&1)^G.flip,null,0,true)},
+  o(m,f){if(!NET.on)return;const v=m.slice(2,8).map(x=>fin(x));if(m[8]===1){const w=f?NET.who(f):null;addNuke(new V3(v[0],v[1],v[2]),new V3(v[3],v[4],v[5]),w?w.side:(m[1]&1)^G.flip,w||(((NET.tm[0]||0)===(m[1]&1))?NET.who(0):null),true);return}addBomb(new V3(v[0],v[1],v[2]),new V3(v[3],v[4],v[5]),(m[1]&1)^G.flip,null,0,true)},
   i(m,f){if(f||!NET.on)return;const t=IK[m[2]];if(t)addItem(t,new V3(fin(m[3]),fin(m[4]),fin(m[5])),m[1])},
   id(m,f){if(f)return;const i=(G.items||[]).find(x=>x.id===m[1]);if(i)delItem(i)},
   ig(m,f){if(!NET.host||!NET.on)return;const i=(G.items||[]).find(x=>x.id===m[1]);if(!i)return;delItem(i);NET.all(['id',i.id]);NET.to(f,['iy',IK.indexOf(i.t)])},iy(m,f){if(!f&&NET.on&&IK[m[1]])takeItem(IK[m[1]])},

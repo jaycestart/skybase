@@ -59,7 +59,7 @@ void main(){float d=lin(texture2D(tDepth,vU).r);vec4 s=vec4(0.);float w=0.;for(i
 const FS_BRIGHT=`varying vec2 vU;uniform sampler2D tC;uniform vec2 uPx;void main(){vec3 s=vec3(0.);float w=0.;for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.);vec3 c=texture2D(tC,vU+o*uPx).rgb;float l=max(c.r,max(c.g,c.b));c*=max(l-1.15,0.)/(l+.001);float k=1./(1.+l*.15);s+=c*k;w+=k;}gl_FragColor=vec4(s/w,1.);}`;
 const FS_DOWN=`varying vec2 vU;uniform sampler2D tC;uniform vec2 uPx;void main(){vec3 s=texture2D(tC,vU).rgb*4.;s+=texture2D(tC,vU+uPx).rgb+texture2D(tC,vU-uPx).rgb+texture2D(tC,vU+vec2(uPx.x,-uPx.y)).rgb+texture2D(tC,vU+vec2(-uPx.x,uPx.y)).rgb;gl_FragColor=vec4(s/8.,1.);}`;
 const FS_UP=`varying vec2 vU;uniform sampler2D tC,tB;uniform vec2 uPx;void main(){vec3 s=vec3(0.);for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){float k=(x==0?2.:1.)*(y==0?2.:1.);s+=texture2D(tB,vU+vec2(x,y)*uPx).rgb*k;}gl_FragColor=vec4(texture2D(tC,vU).rgb+s/16.*.9,1.);}`;
-const FS_FINAL=`varying vec2 vU;uniform sampler2D tC,tB;uniform float uExp,uHit,uBoost,uGray,uAsp;uniform vec3 uSun2;
+const FS_FINAL=`varying vec2 vU;uniform sampler2D tC,tB;uniform float uFl,uExp,uHit,uBoost,uGray,uAsp;uniform vec3 uSun2;
 vec3 aces(vec3 x){x*=.62;return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){vec2 c=vU-.5;vec3 col;float r2=dot(c,c);
  if(uBoost>.01){col=vec3(0.);for(int i=0;i<6;i++){float k=1.-(float(i)+fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))))*.012*uBoost*smoothstep(.04,.30,r2);col+=texture2D(tC,.5+c*k).rgb;}col/=6.;}else col=texture2D(tC,vU).rgb;
@@ -68,13 +68,13 @@ void main(){vec2 c=vU-.5;vec3 col;float r2=dot(c,c);
   vec2 as=vec2(uAsp,1.),ax=.5-uSun2.xy;vec3 gh=vec3(0.);float vis=min(1.,dot(texture2D(tB,uSun2.xy).rgb,vec3(.06)))*uSun2.z;
   for(int i=0;i<4;i++){float f=float(i);vec2 p=uSun2.xy+ax*(.6+f*.42);float d=length((vU-p)*as);float rr=.03+.035*mod(f*1.7,2.);gh+=(smoothstep(rr,rr*.82,d)*.5+smoothstep(.012,0.,abs(d-rr)))*vec3(.4+.09*f,.5,.9-.2*f)*.028;}col+=gh*vis;}
  col*=uExp;col=aces(col);col=pow(col,vec3(1./2.2));col=mix(col,col*col*(3.-2.*col),.22);float l=dot(col,vec3(.3,.59,.11));col=mix(vec3(l),col,1.10-uGray);
- col*=1.-r2*.62;col=mix(col,vec3(.75,.04,.02),uHit*smoothstep(.10,.5,r2));col+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;gl_FragColor=vec4(col,1.);}`;
+ col*=1.-r2*.62;col=mix(col,vec3(.75,.04,.02),uHit*smoothstep(.10,.5,r2));col=mix(col,vec3(1.,.97,.90),uFl);col+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;gl_FragColor=vec4(col,1.);}`;
 const PP={q:1};
 function initPost(){const qm=(fs,u)=>new THREE.ShaderMaterial({vertexShader:VS_Q,fragmentShader:fs,uniforms:u,depthTest:false,depthWrite:false}),T=()=>({value:null}),v2=()=>({value:new THREE.Vector2});
   PP.cam=new THREE.Camera;PP.mesh=new THREE.Mesh(new THREE.PlaneGeometry(2,2));PP.mesh.frustumCulled=false;PP.sc=new THREE.Scene;PP.sc.add(PP.mesh);
   PP.cloud=qm(FS_CLOUD,Object.assign({},U,{tDepth:T(),uIVP:{value:new THREE.Matrix4},uCam:{value:new V3},uSteps:{value:36}}));
   PP.cblur=qm(FS_CBLUR,{tCl:T(),tDepth:T(),uLP:v2(),uNF:v2()});PP.comp=qm(FS_COMP,{tC:T(),tCl:T(),tDepth:T(),uLP:v2(),uNF:v2()});PP.bright=qm(FS_BRIGHT,{tC:T(),uPx:v2()});PP.down=qm(FS_DOWN,{tC:T(),uPx:v2()});PP.up=qm(FS_UP,{tC:T(),tB:T(),uPx:v2()});
-  PP.fin=qm(FS_FINAL,{tC:T(),tB:T(),uExp:{value:1},uHit:{value:0},uBoost:{value:0},uGray:{value:0},uAsp:{value:1},uSun2:{value:new V3}})}
+  PP.fin=qm(FS_FINAL,{tC:T(),tB:T(),uExp:{value:1},uHit:{value:0},uFl:{value:0},uBoost:{value:0},uGray:{value:0},uAsp:{value:1},uSun2:{value:new V3}})}
 function sizePost(w,h){w=Math.max(16,w|0);h=Math.max(16,h|0);for(const t of[PP.rt,PP.crt,PP.crb,PP.cmp,...(PP.dn||[]),...(PP.ups||[])])if(t){t.depthTexture?.dispose();t.dispose()}
   const R=(a,b,o={})=>new THREE.WebGLRenderTarget(Math.max(2,a|0),Math.max(2,b|0),{type:THREE.HalfFloatType,depthBuffer:false,...o});
   PP.rt=R(w,h,{depthBuffer:true,samples:[0,2,4][PP.q],depthTexture:new THREE.DepthTexture(w,h,THREE.FloatType)});const cd=PP.q>0?3:4;PP.crt=R(w/cd,h/cd);PP.crb=R(w/cd,h/cd);PP.cmp=R(w,h);PP.dn=[];PP.ups=[];let a=w/2,b=h/2;for(let i=0;i<5;i++){PP.dn.push(R(a,b));PP.ups.push(R(a,b));a/=2;b/=2}PP.w=w;PP.h=h}
