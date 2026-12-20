@@ -528,7 +528,7 @@ function paintBase(cv,B){const x=cv.getContext('2d'),W=cv.width,k=W/1200,X=v=>(v
 // ===== 바다 모드: 섬 기지 대신 항공모함 함대. 배 하나하나가 건물 자리를 맡는다 =====
 // hw, hl: 선체 반폭과 반길이, dk: 갑판 높이(여기에 부딪히면 땅처럼 터진다), my: 포구 높이
 const SDEF={
-  hq:{n:'항공모함',ic:'★',cost:0,up:1000,hp:7000,h:26,r:60,hw:38,hl:178,dk:22,max:1,d:'가라앉으면 패배합니다. 호위함, 구축함, 레이저 순양함이 떠 있으면 한 척마다 받는 피해가 12%씩, 최대 60% 줄어듭니다. 레벨을 올리면 튼튼해지고 함선을 더 거느릴 수 있습니다.'},
+  hq:{n:'항공모함',ic:'★',cost:0,up:1000,hp:7000,h:26,r:60,hw:38,hl:178,dk:22,max:1,d:'가라앉으면 패배합니다. 호위함, 구축함, 레이저 순양함이 떠 있으면 한 척마다 받는 피해가 8%씩, 최대 40% 줄어듭니다. 한꺼번에 큰 피해를 받으면 장갑이 잠시 버팁니다. 레벨을 올리면 튼튼해지고 함선을 더 거느릴 수 있습니다.'},
   hangar:{n:'경항공모함',ic:'✈',cost:700,up:500,hp:700,h:18,r:40,hw:17,hl:94,dk:14,max:2,d:'함께 싸우는 편대기가 늘어납니다. 레벨마다 한 대씩 더 출격합니다.'},
   aaa:{n:'호위함',ic:'╬',cost:350,up:270,hp:430,h:17,r:26,hw:8,hl:60,dk:7,my:12,max:6,d:'가까운 적기를 함포로 빠르게 쏩니다.'},
   sam:{n:'구축함',ic:'▲',cost:600,up:430,hp:460,h:20,r:30,hw:10,hl:75,dk:8,my:15,max:6,d:'먼 거리의 적기에게 유도 미사일을 쏩니다.'},
@@ -538,14 +538,16 @@ const SDEF={
   repair:{n:'공작함',ic:'✚',cost:500,up:360,hp:460,h:16,r:32,hw:12,hl:78,dk:9,max:2,d:'부서진 함선을 자동으로 고칩니다.'}};
 const DEF=t=>(G.sea?SDEF:BDEF)[t];
 // 호위: 떠 있는 전투함 한 척마다 항공모함이 받는 피해가 줄어든다. 양쪽 편 모두 같다
-const escorts=B=>B.list.filter(b=>!b.dead&&(b.t==='aaa'||b.t==='sam'||b.t==='laser')).length,screenOf=B=>Math.min(.6,escorts(B)*.12);
+const escorts=B=>B.list.filter(b=>!b.dead&&(b.t==='aaa'||b.t==='sam'||b.t==='laser')).length,screenOf=B=>Math.min(.4,escorts(B)*.08);
+// 장갑: 항공모함이 짧은 시간에 체력 20%를 넘게 잃으면 나머지는 4분의 1만 먹힌다. 13초쯤이면 풀린다
+function armorOf(b,d,by){const m=b.max*.2;b.rc=Math.max(0,(b.rc||0)-(G.t-(b.rt||0))*b.max*.015);b.rt=G.t;const r=Math.max(0,m-b.rc);if(d>r){d=r+(d-r)*.25;if(by&&by.player&&!(G.arT>G.t)){G.arT=G.t+20;msg('장갑이 버티는 중. 잠시 뒤에 다시 공격하세요','#ffb27a',4)}}b.rc+=d;return d}
 // 적 항공모함은 작전이 오를수록 더 단단해진다. 내 폭탄도 그만큼 세지기 때문이다
-const hqGrow=()=>G.pvp?1:1+.07*(G.stg-1);
+const hqGrow=()=>G.pvp?1:.6+.05*(G.stg-1);
 const DEFAULT_FLEET=[['hq',0,0,1],['aaa',-1,-1,1],['sam',1,-1,1],['refinery',1,1,1]];
 // 같은 조건 대전의 함대
 const SFAIR=[['hq',0,0,2],['hangar',-1,1,2],['aaa',-1,-1,2],['aaa',2,0,2],['sam',1,-1,2],['sam',-2,0,1],['laser',1,0,1],['refinery',1,1,2],['depot',-2,1,1],['repair',2,1,1]];
-function enemyFleet(n){const r=mulberry(n*131+7),o=[['hq',0,0,1+Math.min(2,n/4|0)],['aaa',1,-1,1],['refinery',-1,1,1]],free=[];for(const x of[-3,-2,-1,1,2,3])for(const z of[-1,0,1])if(!o.some(a=>a[1]===x&&a[2]===z))free.push([x,z,Math.abs(x)+r()*1.6]);free.sort((a,b)=>a[2]-b[2]);
-  ['sam','aaa','depot','hangar','sam','refinery','laser','aaa','repair','sam','aaa','hangar','laser','sam','aaa'].slice(0,1+Math.round(n*1.1)).forEach((t,i)=>free[i]&&o.push([t,free[i][0],free[i][1],1+Math.min(2,(n+r()*3)/5|0)]));return o}
+function enemyFleet(n){const r=mulberry(n*131+7),o=[['hq',0,0,1+Math.min(2,n/5|0)],['aaa',1,-1,1],['refinery',-1,1,1]],free=[];for(const x of[-3,-2,-1,1,2,3])for(const z of[-1,0,1])if(!o.some(a=>a[1]===x&&a[2]===z))free.push([x,z,Math.abs(x)+r()*1.6]);free.sort((a,b)=>a[2]-b[2]);
+  ['sam','aaa','depot','hangar','sam','refinery','laser','aaa','repair','sam','aaa','hangar','laser','sam','aaa'].slice(0,Math.round(n*.8)).forEach((t,i)=>free[i]&&o.push([t,free[i][0],free[i][1],1+Math.min(2,(n+r()*3)/7|0)]));return o}
 // 자리: 항모 양옆으로 세 줄씩, 뒤로 갈수록 처지는 쐐기 대형
 const cellPos=(x,z)=>!G.sea?[x*CELL,z*CELL]:x?[x*85+Math.sign(x)*30,z*205+Math.abs(x)*18-18]:[0,0];
 function cellOf(lx,lz){if(!G.sea)return{gx:Math.round(lx/CELL),gz:Math.round(lz/CELL)};const a=Math.abs(lx);if(a<72)return{gx:0,gz:Math.abs(lz)<190?0:9};const n=Math.max(1,Math.round((a-30)/85));return{gx:Math.sign(lx)*n,gz:Math.round((lz-n*18+18)/205)||0}}
@@ -825,7 +827,7 @@ const S_B2=pl=>pl.S.D===B2;
 function trailPlane(pl,dt){const g=Math.hypot(pl.rx,pl.ru)/pl.agi,a=pl.dying!==undefined?0:sat((g-.55)*2.2)*.5+pl.ab*.10+(pl.tq?.45:0);for(let s=0;s<2;s++){const T=pl.tr[s];for(const q of T)q.t+=dt;while(T.length&&T[0].t>1.1)T.shift();const l=T.at(-1);_a.copy(pl.o.tip);if(s)_a.x*=-1;_a.applyEuler(_e.set(0,0,pl.lean)).applyQuaternion(pl.q).add(pl.pos);if(!l||l.distanceToSquared(_a)>90){const n=_a.clone();n.t=0;n.a=a;T.push(n)}}}
 function flashFuse(pl){for(let i=0;i<3;i++)puff({x:pl.pos.x+rnd(-2,2),y:pl.pos.y+rnd(-1,1),z:pl.pos.z+rnd(-2,2),s:1.6,ds:7,life:.45,a:.8,heat:1,c:[.15,.14,.13]})}
 function hurtPlane(pl,d,by,raw){if(pl.dead||pl.dying!==undefined||pl.god>0)return;if(by&&by.player)G.hm=.25;if(pl.rem&&!raw){NET.hit(pl,d);return}
-  if(by&&by.hum&&pl.hum)d*=.5;if(pl.player)d*=.8;d*=techArmor(pl);pl.hp-=d;if(pl.player){G.hit=1;G.shake=Math.max(G.shake,.5);snd.hit()}if(pl.hp>0)return;pl.hp=0;
+  if(by&&by.hum&&pl.hum)d*=.5;if(pl.player)d*=.7;d*=techArmor(pl);pl.hp-=d;if(pl.player){G.hit=1;G.shake=Math.max(G.shake,.5);snd.hit()}if(pl.hp>0)return;pl.hp=0;
   if(pl.player){explode(pl.pos,1.6);pl.dead=true;pl.o.visible=false;G.dead=2.6;G.stk=0;G.stats.die=(G.stats.die||0)+1;msg(by&&by.hum?`${by.name}에게 격추당했습니다`:'격추당했습니다. 새 기체를 준비합니다','#ff7a66',4);if(NET.on)NET.all(['d',by&&by.hum?by.pid:-1]);return}
   if(by&&by.side!==undefined&&by.side!==pl.side){const r=pl.nk?600:pl.skin==='bomber'?200:pl.skin==='ace'?500:pl.skin==='fort'?1500:90;credit(by,by.side,r,r*.4|0,`${pl.name} 격추 +${r}`,'air')}
   if(pl.side===1||G.pvp)dropItem(pl);if(NET.on)NET.all(['k',pl.nid]);downPlane(pl)}
@@ -833,7 +835,7 @@ function downPlane(pl){pl.rem=false;pl.hp=0;explode(pl.pos,pl.skin==='fort'?4:.8
 function earn(g,x,t){SV.gold+=g;G.stats.gold=(G.stats.gold||0)+g;SV.xp+=x;while(SV.xp>=xpNeed(SV.lvl)){SV.xp-=xpNeed(SV.lvl);SV.lvl++;msg(`레벨 ${SV.lvl} 달성. 공격과 체력이 올랐습니다`,'#ffd866',4);snd.ok()}if(t)msg(t,'#ffd866')}
 function hurtB(b,d,by,raw){if(b.dead||!G.war)return;if(by&&by.player){G.hm=.25;if(G.sea&&b.t==='hq'&&!raw&&!(G.scT>G.t)&&escorts(b.base)){G.scT=G.t+25;msg(`호위 ${escorts(b.base)}척이 항공모함을 지키는 중. 피해 ${Math.round(screenOf(b.base)*100)}% 감소`,'#ffb27a',4)}}if(NET.guest){NET.hitB(b,d);return}
   let k=b.t==='hq'&&!strongFoe(b.side)?G.sea?G.pvp?.8:.27:.6:1;for(const s of b.base.list)if(s.t==='shield'&&!s.dead&&!(s.emp>0)&&s!==b&&s.gp.distanceTo(b.gp)<SHR){k*=.72-.07*s.l;break}if(G.sea&&b.t==='hq')k*=1-screenOf(b.base);if(G.pvp&&G.wt>600)k*=2;
-  b.hp-=raw?d:d*k;b.sm=Math.max(b.sm,.1);if(b.hp>0&&(b.wt||0)<G.t){b.wt=G.t+14;tell(b.side,`${b.D.n} 공격받는 중`,'#ff9c6b')}if(b.hp>0)return;
+  b.hp-=raw?d:G.sea&&b.t==='hq'?armorOf(b,d*k,by):d*k;b.sm=Math.max(b.sm,.1);if(b.hp>0&&(b.wt||0)<G.t){b.wt=G.t+14;tell(b.side,`${b.D.n} 공격받는 중`,'#ff9c6b')}if(b.hp>0)return;
   b.base.kill(b);boomB(b);const r=b.t==='hq'?0:b.D.cost*.4|0;if(b.side===1||G.pvp)credit(by,b.side?0:1,r,r*.3|0,r?`적 ${b.D.n} 파괴 +${r}`:0,'gnd');tell(b.side,`아군 ${b.D.n} 파괴됨`,'#ff7a66',4);
   if(b.t==='hq')endWar(b.side===1)}
 // 작전이 올라갈수록 격추·파괴 보상도 커진다
@@ -920,26 +922,26 @@ function stepWar(dt){G.wt+=dt;G.pmcd-=dt;const[A,E]=G.bases,n=G.stg;
   if(G.pvp){for(const B of G.bases){const w=B.w,s=B.side;w.f-=dt;w.b-=dt;const hg=B.lv('hangar')+(G.sea?1:0);if(w.f<0&&hg){w.f=14;const k=G.planes.filter(p=>p.side===s&&!p.hum&&p.role!=='bomb'&&!p.boss).length;if(k<Math.min(4,1+hg))launch(B,s?'enemy':'ally',rnd()<.4?'strike':'cap')}if(w.b<0&&hg){w.b=80;launch(B,'bomber','bomb');tell(s?0:1,'적 폭격기가 출격했습니다','#ff9c6b',4)}}
     if(G.wt>600&&!G.late){G.late=1;for(const s of[0,1])tell(s,'결전 시간. 건물이 받는 피해가 두 배가 됩니다','#ffb02e',6)}return}
   G.spE-=dt;const eh=E.alive('hangar').length+(G.sea?1:0),ef=G.planes.filter(p=>p.side===1&&p.role!=='bomb').length;if(G.spE<0&&eh&&ef<G.maxE){G.spE=(17-G.diff*.4)/Math.sqrt(eh);const ace=n%4===0&&!G.ace&&G.wt>50;if(ace){G.ace=true;tell(0,'적 에이스 출현','#ffb02e',4)}const st=rnd()<.35;launch(E,ace?'ace':foeSkin(n,st),ace?'cap':st?'strike':'cap')}
-  if(n%5===0&&!G.boss&&G.wt>35){G.boss=true;const f=addPlane('fort',1,E.wx(rnd(-900,900),-900).setY(900),E.dir>0?0:Math.PI,{role:'bomb',speed:150});f.ph=0;f.fort=true;f.dmg=G.edmg;f.max=f.hp=f.max*(.6+n*.05)*G.ehp;tell(0,'적 공중 요새 접근. 아군 기지에 닿기 전에 격추하세요','#ffb02e',7);snd.beep(330,.5,.1,'square')}
+  if(n%5===0&&!G.boss&&G.wt>35){G.boss=true;const f=addPlane('fort',1,E.wx(rnd(-900,900),-900).setY(900),E.dir>0?0:Math.PI,{role:'bomb',speed:150});f.ph=0;f.fort=true;f.dmg=G.edmg;f.max=f.hp=f.max*(.45+n*.05)*G.ehp;tell(0,'적 공중 요새 접근. 아군 기지에 닿기 전에 격추하세요','#ffb02e',7);snd.beep(330,.5,.1,'square')}
   if(n>=8&&n%5&&!G.nkb&&G.wt>60&&eh){G.nkb=1;const q=launch(E,'bomber','bomb');q.nk=1;tell(0,'적 폭격기가 핵폭탄을 싣고 출격했습니다. 기지에 닿기 전에 격추하세요','#ff5a48',8);for(let i=0;i<3;i++)setTimeout(()=>snd.beep(440,.3,.09,'square'),i*450)}
-  G.spB-=dt;if(G.spB<0&&eh){G.spB=Math.max(55,95-n*4);const k=1+Math.min(3,n/3|0);for(let i=0;i<k;i++)launch(E,'bomber','bomb');tell(0,'적 폭격기가 아군 기지로 출격했습니다','#ff9c6b',4);snd.beep(520,.25,.08,'square')}
-  G.spA-=dt;const want=Math.min(6,A.lv('hangar')+1);if(G.spA<0&&G.planes.filter(p=>p.side===0&&!p.hum&&!p.boss).length<want){G.spA=G.wt<12?2.2:15;launch(A,rnd()<.6?'ally':pick(['kf21','f35','f15']),rnd()<.4?'strike':'cap')}
-  G.spR-=dt;if(G.spR<0){G.spR=n<3?1e9:90;const d=E.list.filter(b=>b.dead&&b.t!=='hq');if(d.length){const b=pick(d);E.revive(b,.5);tell(0,`적이 ${b.D.n}를 다시 지었습니다`,'#ff9c6b')}}}
+  G.spB-=dt;if(G.spB<0&&eh){G.spB=Math.max(65,110-n*4);const k=1+Math.min(3,n/5|0);for(let i=0;i<k;i++)launch(E,'bomber','bomb');tell(0,'적 폭격기가 아군 기지로 출격했습니다','#ff9c6b',4);snd.beep(520,.25,.08,'square')}
+  G.spA-=dt;const want=Math.min(6,A.lv('hangar')+2);if(G.spA<0&&G.planes.filter(p=>p.side===0&&!p.hum&&!p.boss).length<want){G.spA=G.wt<12?2.2:15;launch(A,rnd()<.6?'ally':pick(['kf21','f35','f15']),rnd()<.4?'strike':'cap')}
+  G.spR-=dt;if(G.spR<0){G.spR=n<5?1e9:120;const d=E.list.filter(b=>b.dead&&b.t!=='hq');if(d.length){const b=pick(d);E.revive(b,.5);tell(0,`적이 ${b.D.n}를 다시 지었습니다`,'#ff9c6b')}}}
 const foeSkin=(n,st)=>rnd()<.5||n<2?'enemy':st?pick(n>3?['a10','f15','enemy']:['enemy','a10']):pick(n>6?['ef','f15','su57','enemy']:n>3?['f15','su57','enemy']:['enemy','f15']);
 const warSkins=()=>G.pvp?['ally','enemy','bomber','drone']:['ally','enemy','bomber','drone','kf21','f35','f15','a10','su57',...(G.stg%4?[]:['ace']),...(G.stg%5?[]:['fort']),...(G.stg>6?['ef']:[])];
 
 // 적 기지 배치 (스테이지마다 커짐)
 function enemyLayout(n){const r=mulberry(n*97+5),o=[['hq',3,3,1+Math.min(2,n/4|0)],['hangar',-2,1,1],['refinery',-3,4,1],['aaa',2,-2,1]];const used=new Set(o.map(a=>a[1]+','+a[2]));
-  const q=['aaa','depot','radar','sam','refinery','hangar','aaa','sam','shield','aaa','repair','laser','aaa','hangar','refinery','sam','aaa','laser','sam','aaa'];const cnt=Math.min(q.length,1+Math.round(n*1.4));
-  for(let i=0;i<cnt;i++){let gx,gz,t=0;do{gx=(r()*10|0)-5;gz=(r()*10|0)-5;if(gx>=0)gx+=2;if(gx>5)gx=5}while((used.has(gx+','+gz)||Math.hypot(gx,gz)>6.2||Math.abs(gx)<(gx>0?2:1))&&t++<300);used.add(gx+','+gz);o.push([q[i],gx,gz,1+Math.min(2,(n+r()*3)/5|0)])}return o}
+  const q=['aaa','depot','radar','sam','refinery','hangar','aaa','sam','shield','aaa','repair','laser','aaa','hangar','refinery','sam','aaa','laser','sam','aaa'];const cnt=Math.min(q.length,1+Math.round(n*1.1));
+  for(let i=0;i<cnt;i++){let gx,gz,t=0;do{gx=(r()*10|0)-5;gz=(r()*10|0)-5;if(gx>=0)gx+=2;if(gx>5)gx=5}while((used.has(gx+','+gz)||Math.hypot(gx,gz)>6.2||Math.abs(gx)<(gx>0?2:1))&&t++<300);used.add(gx+','+gz);o.push([q[i],gx,gz,1+Math.min(2,(n+r()*3)/7|0)])}return o}
 const okCell=(gx,gz)=>G.sea?gx!==0&&Math.abs(gx)<=3&&Math.abs(gz)<=1:(gx<=-1||gx>=2)&&Math.hypot(gx,gz)<=6.4;
 const slotsOf=B=>(G.sea?[6,10,15]:[10,16,24])[(B.hq?.l||1)-1],maxSlots=()=>slotsOf(G.bases[0]);
-function loadBases(n=stg(),lay){G.stg=n;G.ehp=.8+n*.06;G.edmg=.68+n*.03;G.diff=Math.min(12,n);if(G.pvp){G.ehp=1;G.edmg=.85;G.diff=4}G.bases.forEach(B=>{B.clear();B.c.z=B.dir*4600;B.g.position.z=0;B.w={f:4,b:60};while(B.g.children.length)B.g.remove(B.g.children[0])});const l=lay||(G.sea?[SV.fb,enemyFleet(n)]:[SV.b,enemyLayout(n)]);for(const s of[0,1])for(const[t,x,z,v]of l[s])G.bases[s].add(t,x,z,v)}
+function loadBases(n=stg(),lay){G.stg=n;G.ehp=.8+n*.06;G.edmg=.56+n*.028;G.diff=Math.min(12,n*.75);if(G.pvp){G.ehp=1;G.edmg=.85;G.diff=4}G.bases.forEach(B=>{B.clear();B.c.z=B.dir*4600;B.g.position.z=0;B.w={f:4,b:60};while(B.g.children.length)B.g.remove(B.g.children[0])});const l=lay||(G.sea?[SV.fb,enemyFleet(n)]:[SV.b,enemyLayout(n)]);for(const s of[0,1])for(const[t,x,z,v]of l[s])G.bases[s].add(t,x,z,v)}
 // 상대 편이면 두 기지의 앞뒤를 바꾼다. 어느 화면에서든 0번이 내 기지다
 function setFlip(f){G.locs=G.locs||[...G.bases];G.flip=f?1:0;G.bases=f?[G.locs[1],G.locs[0]]:[...G.locs];G.bases.forEach((B,i)=>B.side=i)}
 const saveBase=()=>{if(G.noSave||NET.guest)return;SV[G.sea?'fb':'b']=G.bases[0].list.map(b=>[b.t,b.gx,b.gz,b.l]);save()};
 function clearSky(){for(const p of G.planes)removePlane(p);for(const m of[...G.missiles,...G.bombs])G.scene.remove(m.o);for(const i of G.items||[])G.scene.remove(i.o);G.planes=[];G.missiles=[];G.bombs=[];G.bullets=[];G.flares=[];G.dtr=[];G.later=[];G.items=[];G.beams=[];G.nks=[];G.nk=-99;G.nkp=null;G.nkw=false;G.nka=undefined;G.fl=0;G.nkr=false;G.player=null}
-function startWar(){clearSky();G.war=true;G.wt=0;G.stats={};G.ace=G.boss=false;G.nkb=0;G.late=0;G.pmcd=6;G.dead=0;G.respawn=0;G.over=null;G.msgs=[];G.stk=0;G.emp=0;G.scT=0;G.skc=[0,0];G.tcd={};INP.tech=null;G.evT=40;const n=G.stg,hu=NET.on?NET.ids().length:1;G.maxE=Math.min(9,1+Math.floor(n*.5)+hu);G.maxChase=hu+Math.min(3,n/3|0);G.maxPm=Math.max(2.8,8-n*.45)/hu;G.spE=3;G.spB=50;G.spA=1.5;G.spR=60;for(const k of warSkins())jetParts(k);sortie();msg(G.pvp?'대전 개시. 상대 사령부를 먼저 파괴하세요':`작전 ${n} 개시. 적 사령부를 파괴하세요`,'#8dffcf',5)}
+function startWar(){clearSky();G.war=true;G.wt=0;G.stats={};G.ace=G.boss=false;G.nkb=0;G.late=0;G.pmcd=6;G.dead=0;G.respawn=0;G.over=null;G.msgs=[];G.stk=0;G.emp=0;G.scT=G.arT=0;G.skc=[0,0];G.tcd={};INP.tech=null;G.evT=40;const n=G.stg,hu=NET.on?NET.ids().length:1;G.maxE=Math.min(9,1+Math.floor(n*.35)+hu);G.maxChase=hu+Math.min(3,n/3|0);G.maxPm=Math.max(3.4,9-n*.4)/hu;G.spE=3;G.spB=70;G.spA=1.5;G.spR=60;for(const k of warSkins())jetParts(k);sortie();msg(G.pvp?'대전 개시. 상대 사령부를 먼저 파괴하세요':`작전 ${n} 개시. 적 사령부를 파괴하세요`,'#8dffcf',5)}
 function jetStats(k){const S=SKINS[k],u=SV.up,j=JX[k]||JX.f22;return{hp:S.hp*pw('arm'),spd:S.spd*engUp(u.eng,.035),agi:S.agi*engUp(u.eng,.03),gun:8.5*j[2]*pw('gun'),mdmg:68*pw('msl'),mg:170*pw('msl')}}
 function sortie(){const B=G.bases[0],k=SV.jet,s=jetStats(k);if(G.player)removePlane(G.player);G.planes=G.planes.filter(p=>!p.gone);const ln=NET.on?[0,13,-13,0][NET.me]:0;const pl=addPlane(k,0,B.wx(ln,TK0()-(NET.on&&NET.me===3?45:0)),B.dir>0?0:Math.PI,{player:true,speed:0});pl.pos.y=PADH+2.1;pl.max=pl.hp=s.hp;pl.spd=s.spd;pl.agi=s.agi;pl.gun=s.gun;pl.mdmg=s.mdmg;pl.mg=s.mg;pl.name=SV.name||'나';G.player=pl;pl.st='off';pl.offT=5;pl.god=7;rearm(pl,true);G.aim={x:0,y:0};G.camq=null;G.tgt=null;G.lock=0;G.dead=0;G.mode='war'}
 // 기체마다 다른 무장: 미사일, 폭탄, 기총 배율, 락온 배율

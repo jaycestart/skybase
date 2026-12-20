@@ -1,7 +1,7 @@
 // ===== 바다 모드: 섬 기지 대신 항공모함 함대. 배 하나하나가 건물 자리를 맡는다 =====
 // hw, hl: 선체 반폭과 반길이, dk: 갑판 높이(여기에 부딪히면 땅처럼 터진다), my: 포구 높이
 const SDEF={
-  hq:{n:'항공모함',ic:'★',cost:0,up:1000,hp:7000,h:26,r:60,hw:38,hl:178,dk:22,max:1,d:'가라앉으면 패배합니다. 호위함, 구축함, 레이저 순양함이 떠 있으면 한 척마다 받는 피해가 12%씩, 최대 60% 줄어듭니다. 레벨을 올리면 튼튼해지고 함선을 더 거느릴 수 있습니다.'},
+  hq:{n:'항공모함',ic:'★',cost:0,up:1000,hp:7000,h:26,r:60,hw:38,hl:178,dk:22,max:1,d:'가라앉으면 패배합니다. 호위함, 구축함, 레이저 순양함이 떠 있으면 한 척마다 받는 피해가 8%씩, 최대 40% 줄어듭니다. 한꺼번에 큰 피해를 받으면 장갑이 잠시 버팁니다. 레벨을 올리면 튼튼해지고 함선을 더 거느릴 수 있습니다.'},
   hangar:{n:'경항공모함',ic:'✈',cost:700,up:500,hp:700,h:18,r:40,hw:17,hl:94,dk:14,max:2,d:'함께 싸우는 편대기가 늘어납니다. 레벨마다 한 대씩 더 출격합니다.'},
   aaa:{n:'호위함',ic:'╬',cost:350,up:270,hp:430,h:17,r:26,hw:8,hl:60,dk:7,my:12,max:6,d:'가까운 적기를 함포로 빠르게 쏩니다.'},
   sam:{n:'구축함',ic:'▲',cost:600,up:430,hp:460,h:20,r:30,hw:10,hl:75,dk:8,my:15,max:6,d:'먼 거리의 적기에게 유도 미사일을 쏩니다.'},
@@ -11,14 +11,16 @@ const SDEF={
   repair:{n:'공작함',ic:'✚',cost:500,up:360,hp:460,h:16,r:32,hw:12,hl:78,dk:9,max:2,d:'부서진 함선을 자동으로 고칩니다.'}};
 const DEF=t=>(G.sea?SDEF:BDEF)[t];
 // 호위: 떠 있는 전투함 한 척마다 항공모함이 받는 피해가 줄어든다. 양쪽 편 모두 같다
-const escorts=B=>B.list.filter(b=>!b.dead&&(b.t==='aaa'||b.t==='sam'||b.t==='laser')).length,screenOf=B=>Math.min(.6,escorts(B)*.12);
+const escorts=B=>B.list.filter(b=>!b.dead&&(b.t==='aaa'||b.t==='sam'||b.t==='laser')).length,screenOf=B=>Math.min(.4,escorts(B)*.08);
+// 장갑: 항공모함이 짧은 시간에 체력 20%를 넘게 잃으면 나머지는 4분의 1만 먹힌다. 13초쯤이면 풀린다
+function armorOf(b,d,by){const m=b.max*.2;b.rc=Math.max(0,(b.rc||0)-(G.t-(b.rt||0))*b.max*.015);b.rt=G.t;const r=Math.max(0,m-b.rc);if(d>r){d=r+(d-r)*.25;if(by&&by.player&&!(G.arT>G.t)){G.arT=G.t+20;msg('장갑이 버티는 중. 잠시 뒤에 다시 공격하세요','#ffb27a',4)}}b.rc+=d;return d}
 // 적 항공모함은 작전이 오를수록 더 단단해진다. 내 폭탄도 그만큼 세지기 때문이다
-const hqGrow=()=>G.pvp?1:1+.07*(G.stg-1);
+const hqGrow=()=>G.pvp?1:.6+.05*(G.stg-1);
 const DEFAULT_FLEET=[['hq',0,0,1],['aaa',-1,-1,1],['sam',1,-1,1],['refinery',1,1,1]];
 // 같은 조건 대전의 함대
 const SFAIR=[['hq',0,0,2],['hangar',-1,1,2],['aaa',-1,-1,2],['aaa',2,0,2],['sam',1,-1,2],['sam',-2,0,1],['laser',1,0,1],['refinery',1,1,2],['depot',-2,1,1],['repair',2,1,1]];
-function enemyFleet(n){const r=mulberry(n*131+7),o=[['hq',0,0,1+Math.min(2,n/4|0)],['aaa',1,-1,1],['refinery',-1,1,1]],free=[];for(const x of[-3,-2,-1,1,2,3])for(const z of[-1,0,1])if(!o.some(a=>a[1]===x&&a[2]===z))free.push([x,z,Math.abs(x)+r()*1.6]);free.sort((a,b)=>a[2]-b[2]);
-  ['sam','aaa','depot','hangar','sam','refinery','laser','aaa','repair','sam','aaa','hangar','laser','sam','aaa'].slice(0,1+Math.round(n*1.1)).forEach((t,i)=>free[i]&&o.push([t,free[i][0],free[i][1],1+Math.min(2,(n+r()*3)/5|0)]));return o}
+function enemyFleet(n){const r=mulberry(n*131+7),o=[['hq',0,0,1+Math.min(2,n/5|0)],['aaa',1,-1,1],['refinery',-1,1,1]],free=[];for(const x of[-3,-2,-1,1,2,3])for(const z of[-1,0,1])if(!o.some(a=>a[1]===x&&a[2]===z))free.push([x,z,Math.abs(x)+r()*1.6]);free.sort((a,b)=>a[2]-b[2]);
+  ['sam','aaa','depot','hangar','sam','refinery','laser','aaa','repair','sam','aaa','hangar','laser','sam','aaa'].slice(0,Math.round(n*.8)).forEach((t,i)=>free[i]&&o.push([t,free[i][0],free[i][1],1+Math.min(2,(n+r()*3)/7|0)]));return o}
 // 자리: 항모 양옆으로 세 줄씩, 뒤로 갈수록 처지는 쐐기 대형
 const cellPos=(x,z)=>!G.sea?[x*CELL,z*CELL]:x?[x*85+Math.sign(x)*30,z*205+Math.abs(x)*18-18]:[0,0];
 function cellOf(lx,lz){if(!G.sea)return{gx:Math.round(lx/CELL),gz:Math.round(lz/CELL)};const a=Math.abs(lx);if(a<72)return{gx:0,gz:Math.abs(lz)<190?0:9};const n=Math.max(1,Math.round((a-30)/85));return{gx:Math.sign(lx)*n,gz:Math.round((lz-n*18+18)/205)||0}}
