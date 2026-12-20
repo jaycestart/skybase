@@ -23,7 +23,7 @@ class Base{constructor(side){this.side=this.loc=side;this.w={f:4,b:60};this.c={.
   wx(lx,lz,o=new V3){return o.set(this.c.x+lx*this.dir,PADH,this.c.z+lz*this.dir)}
   clear(){for(const b of this.list)this.g.remove(b.o);this.list=[];this.dirty=true}
   add(t,gx,gz,l=1){const D=DEF(t),o=makeBuilding(t,this.side),cp=cellPos(gx,gz);const b={isB:true,t,D,gx,gz,l,base:this,side:this.side,o,pos:this.wx(...cp),dead:false,cd:rnd(1,4),yaw:0,sm:0,r:D.r,h:D.h};if(G.sea)b.pos.y=0;o.position.copy(b.pos);o.position.z-=this.g.position.z;o.rotation.y=this.dir>0?0:Math.PI;b.gp=b.pos.clone();b.pos.y+=D.h*.4;this.scale(b);b.hp=b.max;this.g.add(o);this.list.push(b);this.dirty=true;return b}
-  scale(b){const k=.94+b.l*.06;if(!G.sea)b.o.scale.set(k,.9+b.l*.1,k);b.max=b.D.hp*LMUL(b.l)*(this.side?G.ehp||1:1)}
+  scale(b){const k=.94+b.l*.06;if(!G.sea)b.o.scale.set(k,.9+b.l*.1,k);b.max=b.D.hp*LMUL(b.l)*(this.side?(G.ehp||1)*(G.sea&&b.t==='hq'?hqGrow():1):1)}
   at(gx,gz){return this.list.find(b=>b.gx===gx&&b.gz===gz)}
   alive(t){return this.list.filter(b=>b.t===t&&!b.dead)}
   lv(t){let s=0;for(const b of this.list)if(b.t===t&&!b.dead)s+=b.l;return s}
@@ -62,8 +62,8 @@ function hurtPlane(pl,d,by,raw){if(pl.dead||pl.dying!==undefined||pl.god>0)retur
   if(pl.side===1||G.pvp)dropItem(pl);if(NET.on)NET.all(['k',pl.nid]);downPlane(pl)}
 function downPlane(pl){pl.rem=false;pl.hp=0;explode(pl.pos,pl.skin==='fort'?4:.8);pl.dying=pl.skin==='fort'?5:rnd(1.2,3);pl.spin=pl.skin==='fort'?.25:rnd(-4,4);if(pl.skin==='fort')for(let i=0;i<9;i++)G.later.push({t:.3+i*.45,f:()=>pl.gone||explode(pl.pos.clone().add(new V3(rnd(-60,60),rnd(-8,8),rnd(-30,30))),rnd(1.4,2.6))})}
 function earn(g,x,t){SV.gold+=g;G.stats.gold=(G.stats.gold||0)+g;SV.xp+=x;while(SV.xp>=xpNeed(SV.lvl)){SV.xp-=xpNeed(SV.lvl);SV.lvl++;msg(`레벨 ${SV.lvl} 달성. 공격과 체력이 올랐습니다`,'#ffd866',4);snd.ok()}if(t)msg(t,'#ffd866')}
-function hurtB(b,d,by,raw){if(b.dead||!G.war)return;if(by&&by.player)G.hm=.25;if(NET.guest){NET.hitB(b,d);return}
-  let k=b.t==='hq'&&!strongFoe(b.side)?.6:1;for(const s of b.base.list)if(s.t==='shield'&&!s.dead&&!(s.emp>0)&&s!==b&&s.gp.distanceTo(b.gp)<SHR){k*=.72-.07*s.l;break}if(G.pvp&&G.wt>600)k*=2;
+function hurtB(b,d,by,raw){if(b.dead||!G.war)return;if(by&&by.player){G.hm=.25;if(G.sea&&b.t==='hq'&&!raw&&!(G.scT>G.t)&&escorts(b.base)){G.scT=G.t+25;msg(`호위 ${escorts(b.base)}척이 항공모함을 지키는 중. 피해 ${Math.round(screenOf(b.base)*100)}% 감소`,'#ffb27a',4)}}if(NET.guest){NET.hitB(b,d);return}
+  let k=b.t==='hq'&&!strongFoe(b.side)?G.sea?G.pvp?.8:.27:.6:1;for(const s of b.base.list)if(s.t==='shield'&&!s.dead&&!(s.emp>0)&&s!==b&&s.gp.distanceTo(b.gp)<SHR){k*=.72-.07*s.l;break}if(G.sea&&b.t==='hq')k*=1-screenOf(b.base);if(G.pvp&&G.wt>600)k*=2;
   b.hp-=raw?d:d*k;b.sm=Math.max(b.sm,.1);if(b.hp>0&&(b.wt||0)<G.t){b.wt=G.t+14;tell(b.side,`${b.D.n} 공격받는 중`,'#ff9c6b')}if(b.hp>0)return;
   b.base.kill(b);boomB(b);const r=b.t==='hq'?0:b.D.cost*.4|0;if(b.side===1||G.pvp)credit(by,b.side?0:1,r,r*.3|0,r?`적 ${b.D.n} 파괴 +${r}`:0,'gnd');tell(b.side,`아군 ${b.D.n} 파괴됨`,'#ff7a66',4);
   if(b.t==='hq')endWar(b.side===1)}
@@ -170,7 +170,7 @@ function loadBases(n=stg(),lay){G.stg=n;G.ehp=.8+n*.06;G.edmg=.68+n*.03;G.diff=M
 function setFlip(f){G.locs=G.locs||[...G.bases];G.flip=f?1:0;G.bases=f?[G.locs[1],G.locs[0]]:[...G.locs];G.bases.forEach((B,i)=>B.side=i)}
 const saveBase=()=>{if(G.noSave||NET.guest)return;SV[G.sea?'fb':'b']=G.bases[0].list.map(b=>[b.t,b.gx,b.gz,b.l]);save()};
 function clearSky(){for(const p of G.planes)removePlane(p);for(const m of[...G.missiles,...G.bombs])G.scene.remove(m.o);for(const i of G.items||[])G.scene.remove(i.o);G.planes=[];G.missiles=[];G.bombs=[];G.bullets=[];G.flares=[];G.dtr=[];G.later=[];G.items=[];G.beams=[];G.nks=[];G.nk=-99;G.nkp=null;G.nkw=false;G.nka=undefined;G.fl=0;G.nkr=false;G.player=null}
-function startWar(){clearSky();G.war=true;G.wt=0;G.stats={};G.ace=G.boss=false;G.nkb=0;G.late=0;G.pmcd=6;G.dead=0;G.respawn=0;G.over=null;G.msgs=[];G.stk=0;G.emp=0;G.skc=[0,0];G.tcd={};INP.tech=null;G.evT=40;const n=G.stg,hu=NET.on?NET.ids().length:1;G.maxE=Math.min(9,1+Math.floor(n*.5)+hu);G.maxChase=hu+Math.min(3,n/3|0);G.maxPm=Math.max(2.8,8-n*.45)/hu;G.spE=3;G.spB=50;G.spA=1.5;G.spR=60;for(const k of warSkins())jetParts(k);sortie();msg(G.pvp?'대전 개시. 상대 사령부를 먼저 파괴하세요':`작전 ${n} 개시. 적 사령부를 파괴하세요`,'#8dffcf',5)}
+function startWar(){clearSky();G.war=true;G.wt=0;G.stats={};G.ace=G.boss=false;G.nkb=0;G.late=0;G.pmcd=6;G.dead=0;G.respawn=0;G.over=null;G.msgs=[];G.stk=0;G.emp=0;G.scT=0;G.skc=[0,0];G.tcd={};INP.tech=null;G.evT=40;const n=G.stg,hu=NET.on?NET.ids().length:1;G.maxE=Math.min(9,1+Math.floor(n*.5)+hu);G.maxChase=hu+Math.min(3,n/3|0);G.maxPm=Math.max(2.8,8-n*.45)/hu;G.spE=3;G.spB=50;G.spA=1.5;G.spR=60;for(const k of warSkins())jetParts(k);sortie();msg(G.pvp?'대전 개시. 상대 사령부를 먼저 파괴하세요':`작전 ${n} 개시. 적 사령부를 파괴하세요`,'#8dffcf',5)}
 function jetStats(k){const S=SKINS[k],u=SV.up,j=JX[k]||JX.f22;return{hp:S.hp*pw('arm'),spd:S.spd*engUp(u.eng,.035),agi:S.agi*engUp(u.eng,.03),gun:8.5*j[2]*pw('gun'),mdmg:68*pw('msl'),mg:170*pw('msl')}}
 function sortie(){const B=G.bases[0],k=SV.jet,s=jetStats(k);if(G.player)removePlane(G.player);G.planes=G.planes.filter(p=>!p.gone);const ln=NET.on?[0,13,-13,0][NET.me]:0;const pl=addPlane(k,0,B.wx(ln,TK0()-(NET.on&&NET.me===3?45:0)),B.dir>0?0:Math.PI,{player:true,speed:0});pl.pos.y=PADH+2.1;pl.max=pl.hp=s.hp;pl.spd=s.spd;pl.agi=s.agi;pl.gun=s.gun;pl.mdmg=s.mdmg;pl.mg=s.mg;pl.name=SV.name||'나';G.player=pl;pl.st='off';pl.offT=5;pl.god=7;rearm(pl,true);G.aim={x:0,y:0};G.camq=null;G.tgt=null;G.lock=0;G.dead=0;G.mode='war'}
 // 기체마다 다른 무장: 미사일, 폭탄, 기총 배율, 락온 배율
