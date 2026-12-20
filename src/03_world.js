@@ -104,6 +104,8 @@ function buildSea(scene){const R=90,S=96,p=[],ix=[];for(let i=0;i<=R;i++){const 
 const FS_SKY=`varying vec3 vD;uniform sampler2D uNoise;${GL_COMMON}
 void main(){vec3 d=normalize(vD);vec3 c=skyBase(d);float m=dot(d,uSunDir);
  if(d.y>.01){vec2 q=d.xz/(d.y+.12);float a=texture2D(uNoise,q*vec2(.10,.22)+uTime*.0005).g,b=texture2D(uNoise,q*vec2(.5,1.1)+a*.12).g;float ci=smoothstep(.44,.82,a*.62+b*.42)*smoothstep(.02,.28,d.y);c=mix(c,(uSunCol*.30+uAmb)*(1.+.8*pow(max(m,0.),8.)),ci*.5);}
+ {float nt=smoothstep(.10,.05,uZen.b);if(nt>0.&&d.y>0.){vec3 a=abs(d),q=d/max(a.x,max(a.y,a.z));vec2 g=(a.x>a.y&&a.x>a.z?q.yz+3.:a.y>a.z?q.xz+7.:q.xy+13.)*95.,id=floor(g);float h=fract(sin(dot(id,vec2(127.1,311.7)))*43758.5),h2=fract(h*91.7);vec2 o=vec2(fract(h*37.),fract(h*71.))*.6+.2;float r=length(fract(g)-o);
+  c+=nt*smoothstep(0.,.22,d.y)*step(.86,h)*smoothstep(.16,.02,r)*mix(vec3(1.,.82,.62),vec3(.7,.84,1.),h2)*(.25+1.5*h2*h2)*(.8+.2*sin(uTime*(2.+h2*5.)+h*60.));float mw=texture2D(uNoise,d.xz*.35+d.y*.2).r;c+=nt*vec3(.016,.020,.034)*smoothstep(.45,.8,mw)*smoothstep(.35,0.,abs(dot(d,normalize(vec3(.6,.35,.5)))));}}
  c+=uSunCol*(smoothstep(.99985,.99993,m)*34.+pow(max(m,0.),900.)*1.6);
  if(d.y<0.)c=mix(c,uDeep*1.5+uAmb*.10,smoothstep(0.,-.12,d.y)*uBelow);
  gl_FragColor=vec4(c,1.);}`.replace('varying','uniform float uBelow;varying');

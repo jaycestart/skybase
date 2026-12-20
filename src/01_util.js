@@ -24,3 +24,5 @@ function dataTex(arr,w,h,o={}){const t=new THREE.DataTexture(arr,w,h,o.format||T
   t.generateMipmaps=o.mip!==false;t.anisotropy=o.aniso||1;t.needsUpdate=true;return t}
 const fwdOf=(h,p,o=new V3)=>o.set(-Math.sin(h)*Math.cos(p),Math.sin(p),-Math.cos(h)*Math.cos(p));
 const $=s=>document.querySelector(s);
+// 받침에 맞는 조사
+const josa=(w,a,b)=>{const c=String(w).charCodeAt(String(w).length-1);return c>=0xac00&&c<=0xd7a3?(c-0xac00)%28?a:b:/[013678LMNR]$/i.test(w)?a:b};

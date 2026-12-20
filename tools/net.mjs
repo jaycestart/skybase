@@ -10,7 +10,7 @@ async function page(i){const t=await(await fetch(`http://127.0.0.1:${port}/json/
  const cmd=(method,params={})=>new Promise(r=>{const n=++id;P[n]=r;s.send(JSON.stringify({id:n,method,params}))}),ev=async x=>{const r=await cmd('Runtime.evaluate',{expression:x,awaitPromise:true,returnByValue:true});if(r.result?.exceptionDetails)console.log(`[${i} eval]`,r.result.exceptionDetails.exception?.description);return r.result?.result?.value};
  const shot=async n=>{await cmd('Page.bringToFront');await ev('SB.draw()');const r=await cmd('Page.captureScreenshot',{format:'jpeg',quality:86});fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,n+'.jpg'),Buffer.from(r.result.data,'base64'));console.log('shot',n)};
  await cmd('Runtime.enable');await cmd('Page.enable');await cmd('Emulation.setDeviceMetricsOverride',{width:1280,height:720,deviceScaleFactor:1,mobile:false});await cmd('Page.navigate',{url:process.env.URL||`http://127.0.0.1:${srv.address().port}/`});
- for(let k=0;k<160;k++){await wait(500);if(await ev(`!!document.querySelector('#load.gone')`))break}await ev(`SB.G.hold=true;SB.sv.seen=1;SB.sv.name='사람${i}'`);return{ev,cmd,shot}}
+ for(let k=0;k<160;k++){await wait(500);if(await ev(`!!document.querySelector('#load.gone')`))break}await ev(`document.body.classList.remove('touch');SB.G.hold=true;SB.sv.seen=1;SB.sv.name='사람${i}'`);return{ev,cmd,shot}}
 try{const p=[];for(let i=0;i<+N;i++)p.push(await page(i));
  // 모든 창을 실제 시간에 맞춰 같이 돌린다
  const run=async(sec,f)=>{const t0=Date.now();let d=0;while(d<sec*30){const w=Math.min(sec*30,Math.floor((Date.now()-t0)/1000*30));const k=Math.min(6,w-d);if(k>0){await Promise.all(p.map(q=>q.ev(`SB.step(${k},1/30)`)));d+=k;if(f&&await f())return true}await wait(12)}};

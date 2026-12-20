@@ -13,4 +13,10 @@ const snd={on:false,vol:.6,
   boom(dist,s){if(dist>6000||this.lb>performance.now()-40)return;this.lb=performance.now();const v=.95*Math.min(1.3,s)/(1+dist/350);setTimeout(()=>this.noise(1.6+s*.5,900/(1+dist/900)+120,40,v),Math.min(1500,dist/.9))},
   nuke(dist){const v=Math.max(.35,1-dist/9000);this.noise(.5,6000,900,.3*v);setTimeout(()=>{this.noise(7,520,28,1.25*v);this.noise(3,1600,60,.6*v);this.beep(46,3.2,.5*v);this.beep(33,5,.45*v)},Math.min(2200,dist/.9))},
   gun(){this.noise(.07,2600,500,.22)},missile(){this.noise(1.3,3200,300,.45,'bandpass',.6)},hit(){this.noise(.2,1800,200,.5);this.beep(190,.12,.12,'square')},
+  // 무전: 켜질 때 치직, 끝날 때 삑. 말하는 동안 다른 소리를 줄인다
+  duck(v){if(this.m)this.m.gain.setTargetAtTime(this.vol*v,this.c.currentTime,.12)},
+  squelch(on){if(on){this.noise(.16,3400,1500,.16,'bandpass',1.4);setTimeout(()=>this.beep(1180,.05,.035),30)}else{this.noise(.1,2800,1200,.1,'bandpass',1.4);this.beep(820,.06,.025)}},
+  // 한국어 음성이 없는 기기: 글자 수만큼 웅얼거린다
+  mumble(x,f,v){if(!this.on||this.c.state!=='running')return;const c=this.c,t0=c.currentTime+.12,V=[[730,1090],[400,1900],[300,2300],[500,900],[350,800]];let t=t0;const o=c.createOscillator(),a=c.createBiquadFilter(),b=c.createBiquadFilter(),g=c.createGain(),h=c.createBiquadFilter();o.type='sawtooth';a.type=b.type='bandpass';a.Q.value=b.Q.value=6;h.type='highpass';h.frequency.value=380;g.gain.value=0;o.connect(a);o.connect(b);a.connect(h);b.connect(h);h.connect(g);g.connect(c.destination);
+    for(const q of x){if(/\s/.test(q)){t+=.06;continue}if(/[.,!?]/.test(q)){t+=.14;continue}const m=V[q.charCodeAt(0)*7%5];a.frequency.setValueAtTime(m[0],t);b.frequency.setValueAtTime(m[1],t);o.frequency.setValueAtTime(f*(1+.12*Math.sin(q.charCodeAt(0))),t);g.gain.setTargetAtTime(v*.22,t,.012);g.gain.setTargetAtTime(v*.05,t+.065,.016);t+=.1}g.gain.setTargetAtTime(0,t,.03);o.start(t0);o.stop(t+.3)},
   ui(){this.beep(880,.06,.04)},ok(){this.beep(660,.09,.05);setTimeout(()=>this.beep(990,.14,.05),80)},no(){this.beep(180,.16,.07,'square')}};

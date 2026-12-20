@@ -1,10 +1,10 @@
 // ===== 핵폭탄: 2만 골드에 한 발, 쓰면 없어진다 =====
 const NUKE={c:20000,max:5,R:220};
 // 건물 하나가 받는 피해 비율. 가까우면 무너지고 멀면 조금만 다친다. 사령부는 한 발에 끝나지 않는다
-function nukeHurt(q,p,s){const d=Math.hypot(q.gp.x-p.x,q.gp.z-p.z),ai=strong(s?0:1);return(1-sstep(230,560,d))*(q.t==='hq'?ai?.25:G.pvp||G.sea?.35:.5:ai?.5:1.2)}
-const nukes=()=>SV.nuke|0;
+function nukeHurt(q,p,s){const d=Math.hypot(q.gp.x-p.x,q.gp.z-p.z),ai=strong(s?0:1);if(s===0&&G.op==='nuke'&&!G.pvp)return d<700?1.3:0;return(1-sstep(230,560,d))*(q.t==='hq'?ai?.25:G.pvp||G.sea?.35:.5:ai?.5:1.2)}
+const nukes=()=>G.war&&G.op==='nuke'&&!G.pvp?G.mnk|0:SV.nuke|0;
 // 쓴 즉시 저장한다. 대전에서는 빌려 온 저장(SV)이 아니라 진짜 저장에서 뺀다
-function useNuke(){SV.nuke=Math.max(0,nukes()-1);const r=G.realSV;if(r){r.nuke=Math.min(r.nuke|0,SV.nuke);acMark(r);try{localStorage.setItem(SAVE_KEY,JSON.stringify(r))}catch(e){}}else save()}
+function useNuke(){if(G.war&&G.op==='nuke'&&!G.pvp){G.mnk--;return}SV.nuke=Math.max(0,nukes()-1);const r=G.realSV;if(r){r.nuke=Math.min(r.nuke|0,SV.nuke);acMark(r);try{localStorage.setItem(SAVE_KEY,JSON.stringify(r))}catch(e){}}else save()}
 // 지금 놓으면 어디에 떨어지나
 function nukeSpot(pl){const p=pl.pos.clone(),v=pl.vel.clone();for(let i=0;i<440;i++){v.y-=19*.05;p.addScaledVector(v,.05);if(p.y<=surfH(p.x,p.z))return p}return null}
 function nukeStep(pl){if(nukes()<1){G.nkr=false;INP.nk=false;return}const c=G.bases[1].c,near=p=>Math.hypot(p.x-c.x,p.z-c.z);

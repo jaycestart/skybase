@@ -120,9 +120,10 @@ function wake(D){const L=D.hl,B=D.hw>30?22:D.hw,w=B*2+L*1.5,g=new THREE.PlaneGeo
 
 // ---- 움직임: 두 함대는 천천히 다가가고, 침몰하는 배는 기울며 가라앉는다 ----
 const fleetOff=()=>G.war?Math.min(1900,(G.wt||0)*5):0;
-function moveFleet(B,dt){const z=B.dir*(4600-fleetOff()),d=G.war?(z-B.c.z)*Math.min(1,dt*2):z-B.c.z;if(Math.abs(d)>1e-4){B.c.z+=d;B.g.position.z=B.c.z-B.dir*4600;for(const b of B.list){b.gp.z+=d;b.pos.z+=d}B.shCam();if(B===G.bases[0]&&G.mode==='base')CAMB.z+=d}
-  for(const b of B.list){const s=b.o.sh;if(!s)continue;if(!b.dead){if(b.t!=='hq'){s.rotation.z=Math.sin(G.t*.55+b.gx*2+b.gz)*.012;s.rotation.x=Math.sin(G.t*.42+b.gx+b.gz*3)*.006}continue}
-    if(!b.o.visible)continue;const q=b.snk+=dt,T=b.t==='hq'?26:15,u=q/T,w=b.gx*7+b.gz*3&1?1:-1;s.rotation.z=w*.55*sstep(0,.9,u);s.rotation.x=(b.gz>=0?-1:1)*.16*sstep(.15,1,u);s.position.y=-Math.pow(u,1.7)*(b.D.dk+(b.t==='hq'?60:34));b.o.wk.material.uniforms.uA.value=Math.max(0,1-u*5);
+function moveFleet(B,dt){const z=B.dir*(4600-fleetOff()),d=G.war?(z-B.c.z)*Math.min(1,dt*2):z-B.c.z;if(Math.abs(d)>1e-4){B.c.z+=d;B.g.position.z=B.c.z-B.dir*4600;for(const b of B.list)if(!b.u){b.gp.z+=d;b.pos.z+=d}B.shCam();if(B===G.bases[0]&&G.mode==='base')CAMB.z+=d}
+  for(const b of B.list)if(!b.u)shipMove(b,dt)}
+function shipMove(b,dt){{const s=b.o.sh;if(!s)return;if(!b.dead){if(b.t!=='hq'){s.rotation.z=Math.sin(G.t*.55+b.gx*2+b.gz)*.012;s.rotation.x=Math.sin(G.t*.42+b.gx+b.gz*3)*.006}return}
+    if(!b.o.visible)return;const q=b.snk+=dt,T=b.t==='hq'?26:15,u=q/T,w=b.gx*7+b.gz*3&1?1:-1;s.rotation.z=w*.55*sstep(0,.9,u);s.rotation.x=(b.gz>=0?-1:1)*.16*sstep(.15,1,u);s.position.y=-Math.pow(u,1.7)*(b.D.dk+(b.t==='hq'?60:34));b.o.wk.material.uniforms.uA.value=Math.max(0,1-u*5);
     if(rnd()<dt*9){const z=rnd(-.8,.8)*b.D.hl;puff({x:b.gp.x+rnd(-1,1)*b.D.hw,y:1,z:b.gp.z+z,vy:rnd(4,12),s:3,ds:10,life:rnd(1,2.2),a:.5,c:[.8,.86,.9],buo:-6})}if(u>=1){b.o.visible=false}}}
 function shipBoom(b){const n=b.t==='hq'?13:5;explode(b.gp.clone().setY(b.D.dk+2),2.1,true);for(let i=0;i<n;i++)G.later.push({t:.25+i*(b.t==='hq'?.5:.3)+rnd(.2),f:()=>explode(b.gp.clone().add(new V3(rnd(-.8,.8)*b.D.hw,b.D.dk*rnd(.5,1.1),rnd(-.85,.85)*b.D.hl)),rnd(1,b.t==='hq'?2.4:1.5),true)})}
 // 항공모함이 가라앉는 장면을 옆에서 보여 준다

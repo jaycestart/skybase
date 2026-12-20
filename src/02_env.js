@@ -4,7 +4,8 @@ const PRESETS={
   day:{n:'맑은 낮',sun:[.55,.62,.42],sunCol:[2.9,2.65,2.25],zen:[.045,.16,.42],hor:[.33,.58,.82],mie:[.75,.68,.55],amb:[.30,.42,.60],deep:[.004,.035,.085],haze:.000062,cov:.46,exp:.82},
   dusk:{n:'노을',sun:[-.72,.20,-.62],sunCol:[3.2,1.65,.72],zen:[.06,.10,.26],hor:[.80,.44,.26],mie:[1.5,.62,.2],amb:[.30,.27,.36],deep:[.008,.022,.05],haze:.00007,cov:.50,exp:.9},
   dawn:{n:'새벽',sun:[.80,.26,-.45],sunCol:[2.5,1.85,1.45],zen:[.05,.12,.30],hor:[.58,.50,.56],mie:[1.1,.62,.42],amb:[.28,.31,.44],deep:[.006,.028,.062],haze:.000085,cov:.40,exp:.95},
-  storm:{n:'흐린 하늘',sun:[-.4,.6,.5],sunCol:[1.5,1.5,1.5],zen:[.12,.18,.27],hor:[.40,.48,.55],mie:[.25,.25,.25],amb:[.34,.40,.47],deep:[.006,.026,.042],haze:.00011,cov:.62,exp:1.0}};
+  storm:{n:'흐린 하늘',sun:[-.4,.6,.5],sunCol:[1.5,1.5,1.5],zen:[.12,.18,.27],hor:[.40,.48,.55],mie:[.25,.25,.25],amb:[.34,.40,.47],deep:[.006,.026,.042],haze:.00011,cov:.62,exp:1.0},
+  night:{n:'달밤',sun:[.46,.52,-.60],sunCol:[.50,.62,.92],zen:[.006,.014,.044],hor:[.035,.068,.135],mie:[.10,.13,.20],amb:[.062,.088,.155],deep:[.001,.006,.018],haze:.00005,cov:.36,exp:1.75}};
 const WH=9000,HN=1024,HC=2*WH/HN; // 월드 반폭, 높이맵 크기
 const U={uSunDir:{value:new V3},uSunCol:{value:new THREE.Color},uZen:{value:new THREE.Color},uHor:{value:new THREE.Color},uMie:{value:new THREE.Color},uAmb:{value:new THREE.Color},uDeep:{value:new THREE.Color},
   uHaze:{value:0},uTime:{value:0},uCov:{value:.5},uNoise:{value:null},uWave:{value:null},uCovMap:{value:null},uN3:{value:null},uHeight:{value:null},uTerN:{value:null},
