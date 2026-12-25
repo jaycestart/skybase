@@ -1,7 +1,7 @@
 // ===== 계정: 로그인하면 기지와 성장이 계정에 저장되어 다른 기기에서도 이어진다 =====
-// 로그인 창과 로그인 상태는 PLAYVERSE 통합 계정(포털의 account.js)이 맡는다. 기록은 users/<계정>/skybase 칸에만 둔다.
+// 로그인 창과 로그인 상태는 RIFTARC 통합 계정(포털의 account.js)이 맡는다. 기록은 users/<계정>/skybase 칸에만 둔다.
 // 저장본에는 세 값이 붙는다. acc: 주인 계정(없으면 손님), ts: 이 기기에서 바뀐 때, syn: 마지막으로 계정과 맞춘 때
-const PV_SRC=(/^(jaycestart\.github\.io|localhost|127\.0\.0\.1)$/.test(location.hostname)?'':'https://jaycestart.github.io')+'/playverse/account.js?v=1';
+const PV_SRC=(/^(jaycestart\.github\.io|localhost|127\.0\.0\.1)$/.test(location.hostname)?'':'https://jaycestart.github.io')+'/riftarc/account.js?v=1';
 const ACT={me:null,st:'off',ready:false,dirty:false,t:0,sent:0,clash:null,wait:null,ref:null};
 const acSV=()=>G.realSV||SV,acPlayed=s=>s.stage>1||s.ss>1||s.lvl>1||s.xp>0||s.gold!==1200||s.b.length>5,acSum=s=>`기지 작전 ${s.stage}, 바다 작전 ${s.ss||1}, 레벨 ${s.lvl}, 골드 ${Math.round(s.gold).toLocaleString()}`;
 const acLim=(p,ms=9000)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(Error('net')),ms))]);
