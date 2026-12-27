@@ -113,6 +113,24 @@ const $=s=>document.querySelector(s);
 // 받침에 맞는 조사
 const josa=(w,a,b)=>{const c=String(w).charCodeAt(String(w).length-1);return c>=0xac00&&c<=0xd7a3?(c-0xac00)%28?a:b:/[013678LMNR]$/i.test(w)?a:b};
 
+// ---- 01b_gpuwatch.js
+// 화질을 낮출지 정하는 눈금. 프레임 수만 보면 절전 모드(크롬이 30프레임으로 묶음)나 다른 프로그램 탓에도 화질을 낮추게 되니,
+// 그래픽카드가 실제로 쓴 시간을 재서 정말 버거울 때만 낮춘다. avg 는 한 장에 걸린 평균 시간(ms)
+function gpuWatch(getGl){let gl,X,n=0,ms=0,open=null,was=0,hold=0,tried=-1e9,gap=4000;const q=[],a=[],now=()=>performance.now();
+  const take=()=>{if(a.length>2){const s=a.splice(0).sort((x,y)=>x-y);ms=s[s.length>>1]}},spent=()=>{ms=0;a.length=0;return true};
+  const w={get ms(){return ms},get on(){return !!X},get held(){return now()<hold},
+    begin(){if(!gl){gl=getGl();X=gl.getExtension('EXT_disjoint_timer_query_webgl2')}if(!X||++n%4||q.length>3||open)return;open=gl.createQuery();gl.beginQuery(X.TIME_ELAPSED_EXT,open)},
+    end(){if(open){gl.endQuery(X.TIME_ELAPSED_EXT);q.push(open);open=null}while(q[0]&&gl.getQueryParameter(q[0],gl.QUERY_RESULT_AVAILABLE)){const o=q.shift();if(!gl.getParameter(X.GPU_DISJOINT_EXT)){a.push(gl.getQueryParameter(o,gl.QUERY_RESULT)/1e6);if(a.length>40)a.shift()}gl.deleteQuery(o)}},
+    // 30프레임에 딱 묶여 있나 (이때는 그래픽카드도 천천히 일해서 시간이 길게 나온다)
+    at30(avg){take();return avg>31.5&&avg<35.5&&(!X||ms<25)},
+    heavy(avg){take();if(X)return ms>11&&ms>avg*.5&&avg>18.4&&!w.at30(avg)&&(gap=now()-tried<9000?Math.min(gap*3,90000):4000,spent());
+      // 시간을 잴 수 없으면 한 번 낮춰 보고, 나아지지 않으면 1분 동안 낮추지 않는다
+      if(avg<18.4){was=0;return false}if(now()<hold)return false;if(was&&avg>was*.92){was=0;hold=now()+60000;return false}was=avg;return true},
+    // 그림이 grow 배 넓어져도 되나
+    // (여유로울 때는 그래픽카드가 느긋하게 돌아 시간이 길게 나온다. 60프레임이 잘 나오면 가끔 올려 보고, 바로 버거워지면 다음엔 더 오래 기다린다)
+    room(avg,grow){take();if(X){if(!ms)return false;if(ms*grow<(w.at30(avg)?25:9.5)||avg<18&&ms*grow<11.5)return spent();if(avg<17.6&&ms<14&&now()-tried>gap){tried=now();return spent()}return false}return now()<hold||avg<17.6}};
+  return window.__gw=w}
+
 // ---- 02_env.js
 // ===== 시간대, 공용 유니폼, 공용 GLSL, 잡음 텍스처 =====
 const C3=(r,g,b)=>new THREE.Color().setRGB(r,g,b,THREE.LinearSRGBColorSpace);
@@ -2049,9 +2067,10 @@ function advance(dt){readInput();if(G.paused&&NET.on){INP.gun=INP.boost=INP.bomb
 function draw(dt){const pz=G.paused&&!NET.on;camera(pz?0:dt*(G.mode==='war'?G.slow:1));const c=G.camera;sea.position.set(Math.round(c.position.x/40)*40,0,Math.round(c.position.z/40)*40);for(const t of treeCells)t.visible=t.userData.c.distanceToSquared(c.position)<(PP.q?1.1e7:4e6);
   if(G.sea)drawSlots(UI.hov);{const on=inCk()&&!sinkView()&&!nukeView();ckShow(on);if(G.player&&G.view===2&&!on&&!G.player.dead)G.player.o.visible=true;ckDraw(dt)}shadowFollow();drawRibbons(c.position);drawFx(c.position);const u=PP.fin.uniforms,p=G.player;u.uHit.value=G.hit*.6;u.uBoost.value=G.mode==='war'&&p&&!p.dead&&p.st!=='off'&&!inCk()?p.ab*.55:0;u.uFl.value=G.mode==='war'?(G.fl||0):0;u.uGray.value=p&&p.dead?.6:0;renderPost(G.renderer,G.scene,c);drawHud(pz?0:dt);
   if(G.mode==='war'&&p&&!p.dead&&!pz)snd.engine(p.thr,p.ab,1);else{snd.engine(0,0,0);snd.tone(0)}}
+const GW=gpuWatch(()=>G.renderer.getContext());GW.q=()=>G.dyn;
 function frame(now){requestAnimationFrame(frame);if(G.hold)return;const raw=(now-(G.last||now))/1000;G.last=now;const dt=Math.min(raw,.1);
-  if(SV.set.q<0&&raw>0&&raw<.5&&!document.hidden){G.fa=(G.fa||.017)*.96+raw*.04;G.ft=(G.ft||0)+raw;if(G.ft>3){G.ft=0;const o=G.dyn;if(G.fa>.0235)G.dyn=Math.max(.5,G.dyn*.87);else if(G.fa<.0175&&G.dyn<1&&(G.ups=(G.ups||0)+1)<4)G.dyn=Math.min(1,G.dyn*1.08);if(o!==G.dyn)resize()}}
-  advance(dt);draw(dt)}
+  if(SV.set.q<0&&raw>0&&raw<.5&&!document.hidden){G.fa=(G.fa||.017)*.96+raw*.04;G.ft=(G.ft||0)+raw;if(G.ft>3){G.ft=0;const o=G.dyn;if(G.fa>.0235&&G.dyn>.5&&GW.heavy(G.fa*1000))G.dyn=Math.max(.5,G.dyn*.87);else if(G.dyn<1&&GW.room(G.fa*1000,1.17)&&(GW.on||GW.held||(G.ups=(G.ups||0)+1)<4))G.dyn=Math.min(1,G.dyn*1.08);if(o!==G.dyn)resize()}}
+  advance(dt);GW.begin();draw(dt);GW.end()}
 async function boot(){const st=t=>{$('#ld').textContent=t;return new Promise(r=>setTimeout(r,20))};try{
   const r=G.renderer=new THREE.WebGLRenderer({canvas:$('#gl'),antialias:false,powerPreference:'high-performance',alpha:false});r.toneMapping=THREE.NoToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;r.getContext().getExtension('OES_texture_float_linear');
   G.dyn=1;G.dtr=[];G.later=[];G.scene=new THREE.Scene;G.scene.fog=new THREE.FogExp2(0,0.0001);G.camera=new THREE.PerspectiveCamera(58,1,1.5,60000);G.depthMat=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,fog:false});

@@ -53,9 +53,10 @@ function advance(dt){readInput();if(G.paused&&NET.on){INP.gun=INP.boost=INP.bomb
 function draw(dt){const pz=G.paused&&!NET.on;camera(pz?0:dt*(G.mode==='war'?G.slow:1));const c=G.camera;sea.position.set(Math.round(c.position.x/40)*40,0,Math.round(c.position.z/40)*40);for(const t of treeCells)t.visible=t.userData.c.distanceToSquared(c.position)<(PP.q?1.1e7:4e6);
   if(G.sea)drawSlots(UI.hov);{const on=inCk()&&!sinkView()&&!nukeView();ckShow(on);if(G.player&&G.view===2&&!on&&!G.player.dead)G.player.o.visible=true;ckDraw(dt)}shadowFollow();drawRibbons(c.position);drawFx(c.position);const u=PP.fin.uniforms,p=G.player;u.uHit.value=G.hit*.6;u.uBoost.value=G.mode==='war'&&p&&!p.dead&&p.st!=='off'&&!inCk()?p.ab*.55:0;u.uFl.value=G.mode==='war'?(G.fl||0):0;u.uGray.value=p&&p.dead?.6:0;renderPost(G.renderer,G.scene,c);drawHud(pz?0:dt);
   if(G.mode==='war'&&p&&!p.dead&&!pz)snd.engine(p.thr,p.ab,1);else{snd.engine(0,0,0);snd.tone(0)}}
+const GW=gpuWatch(()=>G.renderer.getContext());GW.q=()=>G.dyn;
 function frame(now){requestAnimationFrame(frame);if(G.hold)return;const raw=(now-(G.last||now))/1000;G.last=now;const dt=Math.min(raw,.1);
-  if(SV.set.q<0&&raw>0&&raw<.5&&!document.hidden){G.fa=(G.fa||.017)*.96+raw*.04;G.ft=(G.ft||0)+raw;if(G.ft>3){G.ft=0;const o=G.dyn;if(G.fa>.0235)G.dyn=Math.max(.5,G.dyn*.87);else if(G.fa<.0175&&G.dyn<1&&(G.ups=(G.ups||0)+1)<4)G.dyn=Math.min(1,G.dyn*1.08);if(o!==G.dyn)resize()}}
-  advance(dt);draw(dt)}
+  if(SV.set.q<0&&raw>0&&raw<.5&&!document.hidden){G.fa=(G.fa||.017)*.96+raw*.04;G.ft=(G.ft||0)+raw;if(G.ft>3){G.ft=0;const o=G.dyn;if(G.fa>.0235&&G.dyn>.5&&GW.heavy(G.fa*1000))G.dyn=Math.max(.5,G.dyn*.87);else if(G.dyn<1&&GW.room(G.fa*1000,1.17)&&(GW.on||GW.held||(G.ups=(G.ups||0)+1)<4))G.dyn=Math.min(1,G.dyn*1.08);if(o!==G.dyn)resize()}}
+  advance(dt);GW.begin();draw(dt);GW.end()}
 async function boot(){const st=t=>{$('#ld').textContent=t;return new Promise(r=>setTimeout(r,20))};try{
   const r=G.renderer=new THREE.WebGLRenderer({canvas:$('#gl'),antialias:false,powerPreference:'high-performance',alpha:false});r.toneMapping=THREE.NoToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;r.getContext().getExtension('OES_texture_float_linear');
   G.dyn=1;G.dtr=[];G.later=[];G.scene=new THREE.Scene;G.scene.fog=new THREE.FogExp2(0,0.0001);G.camera=new THREE.PerspectiveCamera(58,1,1.5,60000);G.depthMat=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,fog:false});
